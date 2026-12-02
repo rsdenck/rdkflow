@@ -7,16 +7,17 @@ import (
 	"strconv"
 	"strings"
 
-	"rdkflow/internal/ddos/engine"
+	"rdkflow/internal/ddos/detection"
+	ddosengine "rdkflow/internal/ddos/engine"
 	"rdkflow/internal/ddos/telemetry"
 	"rdkflow/internal/model"
 )
 
 type Handlers struct {
-	eng *engine.Engine
+	eng *ddosengine.Engine
 }
 
-func NewHandlers(eng *engine.Engine) *Handlers {
+func NewHandlers(eng *ddosengine.Engine) *Handlers {
 	return &Handlers{eng: eng}
 }
 
@@ -111,7 +112,7 @@ func (h *Handlers) incidentByID(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *Handlers) analytics(w http.Response.R, r *http.Request) {
+func (h *Handlers) analytics(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	dets := h.eng.Detections()
 	typeStats := map[string]int{}
@@ -136,7 +137,7 @@ func (h *Handlers) policies(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func recentDetections(dets []model.Detection, n int) []model.Detection {
+func recentDetections(dets []detection.Detection, n int) []detection.Detection {
 	if len(dets) <= n {
 		return dets
 	}

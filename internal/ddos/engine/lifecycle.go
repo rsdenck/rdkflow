@@ -3,7 +3,6 @@ package engine
 import (
 	"log"
 	"sync"
-	"time"
 )
 
 type Lifecycle struct {
@@ -46,5 +45,3 @@ func (l *Lifecycle) IsRunning() bool {
 	defer l.mu.Unlock()
 	return l.running
 }
-
-var _ = time.Second

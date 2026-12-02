@@ -96,7 +96,7 @@ func (m *Manager) Update(dim, field string, value string, sample float64) {
 		}
 		b.Count++
 		b.LastUpdated = time.Now().UTC()
-		if b.Count >= m.minSamples {
+		if b.Count >= uint64(m.minSamples) {
 			b.Learning = false
 		}
 		// Approximate std dev
