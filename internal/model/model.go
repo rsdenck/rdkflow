@@ -41,3 +41,14 @@ type Alert struct {
 	Message   string         `json:"message"`
 	Meta      map[string]any `json:"meta,omitempty"`
 }
+
+type ProbeResult struct {
+	ID        string    `json:"id"`
+	Timestamp time.Time `json:"timestamp"`
+	Target    string    `json:"target"`
+	Type      string    `json:"type"`
+	Success   bool      `json:"success"`
+	Latency   float64   `json:"latency_ms"`
+	Port      uint16    `json:"port,omitempty"`
+	Error     string    `json:"error,omitempty"`
+}

@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"io"
 	"log"
@@ -157,6 +158,11 @@ func main() {
 	}
 	if chURL := os.Getenv("RDK_CLICKHOUSE_URL"); chURL != "" {
 		chSink = storage.NewClickHouse(chURL, os.Getenv("RDK_CLICKHOUSE_TABLE"))
+		if err := chSink.EnsureSchema(); err != nil {
+			log.Printf("clickhouse schema warning: %v", err)
+		} else {
+			log.Printf("clickhouse schema ensured: %s", chSink.TableName())
+		}
 		log.Printf("clickhouse sink enabled: %s", chURL)
 	}
 	ldapCfg := rdkldap.ConfigFromEnv()
@@ -235,6 +241,10 @@ func main() {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
 		writeJSON(w, map[string]any{"ok": true, "alerts": st.Alerts(limit)})
 	}))
+	mux.HandleFunc("/api/probes", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
+		writeJSON(w, map[string]any{"ok": true, "probes": st.Probes(limit)})
+	}))
 	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
 	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))
 	mux.HandleFunc("/api/timeseries", requireAuth(func(w http.ResponseWriter, r *http.Request) {
@@ -277,6 +287,14 @@ func main() {
 	mux.HandleFunc("/api/ingest/flows", requireAuth(ingestFlowsHandler))
 	mux.HandleFunc("/api/ingest/snmp", requireAuth(ingestSNMPHandler))
 	mux.HandleFunc("/api/ingest/alert", requireAuth(ingestAlertHandler))
+	mux.HandleFunc("/api/ingest/probe", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost { http.Error(w, "method", 405); return }
+		var p model.ProbeResult
+		if err := json.NewDecoder(r.Body).Decode(&p); err != nil { http.Error(w, err.Error(), 400); return }
+		if p.ID == "" { p.ID = fmt.Sprintf("probe-%d", time.Now().UnixNano()) }
+		if p.Timestamp.IsZero() { p.Timestamp = time.Now().UTC() }
+		st.AddProbeResult(p); writeJSON(w, map[string]any{"ok": true})
+	}))
 
 	log.Printf("rdkflowd listening on %s", addr)
 	log.Fatal(http.ListenAndServe(addr, mux))

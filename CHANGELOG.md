@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.8.0] - 2026-12-02
+
+### Added
+- ClickHouse schema auto-creation (EnsureSchema) via RDK_CLICKHOUSE_URL; MergeTree, partitioned, TTL 30d.
+- ProbeResult model + store (AddProbeResult, Probes) with /api/probes endpoint.
+- rdkprobe posts results to rdkflowd (/api/ingest/probe) via RDKFLOW_ENDPOINT.
+- /api/ingest/probe handler in rdkflowd.
+
+### Changed
+- rdkprobe.env includes RDKFLOW_ENDPOINT.
+- storage.ClickHouseSink exposes TableName().
+
 ## [0.7.0] - 2026-12-02
 
 ### Added

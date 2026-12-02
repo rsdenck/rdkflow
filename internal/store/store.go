@@ -14,12 +14,14 @@ type Store struct {
 	flows    []model.Flow
 	snmp     []model.SNMPMetric
 	alerts   []model.Alert
+	probes   []model.ProbeResult
 	maxFlow  int
 	maxSNMP  int
 	maxAlert int
+	maxProbe int
 }
 
-func New() *Store { return &Store{maxFlow: 10000, maxSNMP: 5000, maxAlert: 2000} }
+func New() *Store { return &Store{maxFlow: 10000, maxSNMP: 5000, maxAlert: 2000, maxProbe: 2000} }
 
 func (s *Store) AddFlow(f model.Flow) {
 	s.mu.Lock(); defer s.mu.Unlock()
@@ -36,9 +38,15 @@ func (s *Store) AddAlert(a model.Alert) {
 	s.alerts = append(s.alerts, a)
 	if len(s.alerts) > s.maxAlert { s.alerts = s.alerts[len(s.alerts)-s.maxAlert:] }
 }
+func (s *Store) AddProbeResult(p model.ProbeResult) {
+	s.mu.Lock(); defer s.mu.Unlock()
+	s.probes = append(s.probes, p)
+	if len(s.probes) > s.maxProbe { s.probes = s.probes[len(s.probes)-s.maxProbe:] }
+}
 func revF(in []model.Flow) []model.Flow { out:=make([]model.Flow,len(in)); copy(out,in); for i,j:=0,len(out)-1;i<j;i,j=i+1,j-1{out[i],out[j]=out[j],out[i]}; return out }
 func revS(in []model.SNMPMetric) []model.SNMPMetric { out:=make([]model.SNMPMetric,len(in)); copy(out,in); for i,j:=0,len(out)-1;i<j;i,j=i+1,j-1{out[i],out[j]=out[j],out[i]}; return out }
 func revA(in []model.Alert) []model.Alert { out:=make([]model.Alert,len(in)); copy(out,in); for i,j:=0,len(out)-1;i<j;i,j=i+1,j-1{out[i],out[j]=out[j],out[i]}; return out }
+func revP(in []model.ProbeResult) []model.ProbeResult { out:=make([]model.ProbeResult,len(in)); copy(out,in); for i,j:=0,len(out)-1;i<j;i,j=i+1,j-1{out[i],out[j]=out[j],out[i]}; return out }
 func (s *Store) Flows(limit, offset int) []model.Flow {
 	s.mu.RLock(); defer s.mu.RUnlock()
 	n := len(s.flows)
@@ -53,6 +61,7 @@ func (s *Store) Flows(limit, offset int) []model.Flow {
 func (s *Store) FlowsCount() int { s.mu.RLock(); defer s.mu.RUnlock(); return len(s.flows) }
 func (s *Store) SNMP(limit int) []model.SNMPMetric { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.snmp){limit=len(s.snmp)}; return revS(s.snmp[len(s.snmp)-limit:]) }
 func (s *Store) Alerts(limit int) []model.Alert { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.alerts){limit=len(s.alerts)}; return revA(s.alerts[len(s.alerts)-limit:]) }
+func (s *Store) Probes(limit int) []model.ProbeResult { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.probes){limit=len(s.probes)}; return revP(s.probes[len(s.probes)-limit:]) }
 
 type Agg struct { Key string `json:"key"`; Bytes uint64 `json:"bytes"`; Packets uint64 `json:"packets"`; Flows uint64 `json:"flows"` }
 

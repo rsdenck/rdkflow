@@ -32,6 +32,8 @@ func NewClickHouse(baseURL, table string) *ClickHouseSink {
 	return s
 }
 
+func (s *ClickHouseSink) TableName() string { return s.table }
+
 func (s *ClickHouseSink) loop() {
 	t := time.NewTicker(s.flush)
 	defer t.Stop()
