@@ -179,6 +179,17 @@ func main() {
 		ale.SetWebhook(wh)
 		log.Printf("alert webhook enabled: %s", wh)
 	}
+	if smtpHost := os.Getenv("RDK_ALERT_SMTP_HOST"); smtpHost != "" {
+		ale.SetSMTP(
+			smtpHost,
+			os.Getenv("RDK_ALERT_SMTP_PORT"),
+			os.Getenv("RDK_ALERT_SMTP_USER"),
+			os.Getenv("RDK_ALERT_SMTP_PASS"),
+			os.Getenv("RDK_ALERT_SMTP_FROM"),
+			os.Getenv("RDK_ALERT_SMTP_TO"),
+		)
+		log.Printf("alert SMTP enabled: %s", smtpHost)
+	}
 
 	mux := http.NewServeMux()
 

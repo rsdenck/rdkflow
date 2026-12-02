@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.4.0] - 2026-12-02
+
+### Added
+- Alert email notifications via SMTP (RDK_ALERT_SMTP_* env vars), complementing webhook notifications.
+- alert engine SetSMTP + sendEmail on alert fire/resolve.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
