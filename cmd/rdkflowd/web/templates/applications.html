@@ -1,0 +1,40 @@
+{{define "applications"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Applications</h2>
+      <p class="text-text-sec text-sm">Tráfego por aplicação (porta de destino)</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="limitApp" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Application</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Packets</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
+        </tr>
+      </thead>
+      <tbody id="table-app"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadApp(limit=10,minutes=60){
+  const r=await fetch(`/api/applications?limit=${limit}&minutes=${minutes}`,{credentials:'same-origin'}).then(r=>r.json());
+  const a=r.applications?.applications??[];
+  const html=a.map(x=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${x.key}</td><td class="font-mono">${x.bytes}</td><td class="font-mono">${x.packets}</td><td class="font-mono">${x.flows}</td></tr>`).join('');
+  document.getElementById('table-app').innerHTML=html||'<tr><td colspan="4" class="text-text-muted py-4">sem dados</td></tr>';
+}
+document.getElementById('limitApp').addEventListener('change',()=>loadApp(document.getElementById('limitApp').value));
+loadApp();setInterval(()=>loadApp(document.getElementById('limitApp').value),15000);
+</script>
+{{end}}

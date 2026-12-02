@@ -112,6 +112,8 @@ func pageData(r *http.Request, title string) map[string]any {
 		{"/explorer", "Data Explorer", "mdi:magnify", r.URL.Path == "/explorer", rbac.PermViewFlows},
 		{"/probes", "Probes", "mdi:ping", r.URL.Path == "/probes", rbac.PermViewProbes},
 		{"/bgp", "BGP", "mdi:transfer", r.URL.Path == "/bgp", rbac.PermViewBGP},
+		{"/conversations", "Conversations", "mdi:exchange", r.URL.Path == "/conversations", rbac.PermViewFlows},
+		{"/applications", "Applications", "mdi:application", r.URL.Path == "/applications", rbac.PermViewFlows},
 		{"/users", "Usuários", "mdi:account-cog", r.URL.Path == "/users", rbac.PermAdmin},
 	}
 	filtered := []struct {
@@ -190,6 +192,8 @@ func main() {
 	mux.HandleFunc("/explorer", requireAuth(renderPage("explorer", "Data Explorer", rbac.PermViewFlows)))
 	mux.HandleFunc("/probes", requireAuth(renderPage("probes", "Probes", rbac.PermViewProbes)))
 	mux.HandleFunc("/bgp", requireAuth(renderPage("bgp", "BGP", rbac.PermViewBGP)))
+	mux.HandleFunc("/conversations", requireAuth(renderPage("conversations", "Conversations", rbac.PermViewFlows)))
+	mux.HandleFunc("/applications", requireAuth(renderPage("applications", "Applications", rbac.PermViewFlows)))
 	mux.HandleFunc("/users", requireAuth(requirePerm(rbac.PermAdmin)(renderPage("users", "Usuários", rbac.PermAdmin))))
 	mux.HandleFunc("/", requireAuth(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/overview", http.StatusFound) }))
 
@@ -201,6 +205,8 @@ func main() {
 	mux.HandleFunc("/partial/explorer", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "explorer", nil) }))
 	mux.HandleFunc("/partial/probes", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "probes", nil) }))
 	mux.HandleFunc("/partial/bgp", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "bgp", nil) }))
+	mux.HandleFunc("/partial/conversations", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "conversations", nil) }))
+	mux.HandleFunc("/partial/applications", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "applications", nil) }))
 
 	// Metrics / health / version
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
@@ -262,6 +268,16 @@ func main() {
 		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
 		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
 		writeJSON(w, map[string]any{"ok": true, "toptalkers": st.TopTalkers(n, m)})
+	}))
+	mux.HandleFunc("/api/conversations", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
+		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
+		writeJSON(w, map[string]any{"ok": true, "conversations": st.Conversations(n, m)})
+	}))
+	mux.HandleFunc("/api/applications", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
+		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
+		writeJSON(w, map[string]any{"ok": true, "applications": st.TopApplications(n, m)})
 	}))
 	mux.HandleFunc("/api/explore", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query().Get("q")

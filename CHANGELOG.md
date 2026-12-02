@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.1.0] - 2026-12-02
+
+### Added
+- Analytics: /api/conversations (top source:dst conversations), /api/applications (top destination ports/apps).
+- Frontend pages: Conversations, Applications.
+- Navigation entries for Conversations and Applications.
+
 ## [0.10.0] - 2026-12-02
 
 ### Added

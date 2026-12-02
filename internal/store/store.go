@@ -214,3 +214,74 @@ func (s *Store) Explore(q, groupBy string, limit, minutes int) map[string]any {
 func strconvIfaceFlow(p uint8) string { return strconv.Itoa(int(p)) }
 
 func minInt(a, b int) int { if a < b { return a }; return b }
+
+// Conversations returns top N source:destination conversations over the last N minutes.
+func (s *Store) Conversations(n, minutes int) map[string]any {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	type conv struct{ Key string; Bytes uint64; Packets uint64; Flows uint64 }
+	m := map[string]*conv{}
+	var total uint64
+	for _, f := range s.flows {
+		if f.Timestamp.Before(cutoff) { continue }
+		total++
+		key := f.SrcAddr + ":" + itoaU16(f.SrcPort) + " -> " + f.DstAddr + ":" + itoaU16(f.DstPort)
+		c, ok := m[key]
+		if !ok { c = &conv{Key: key}; m[key] = c }
+		c.Bytes += f.Bytes; c.Packets += f.Packets; c.Flows++
+	}
+	out := make([]conv, 0, len(m))
+	for _, c := range m { out = append(out, *c) }
+	sort.Slice(out, func(i, j int) bool { return out[i].Bytes > out[j].Bytes })
+	if n > 0 && len(out) > n { out = out[:n] }
+	return map[string]any{"window_minutes": minutes, "total": total, "conversations": out}
+}
+
+// TopApplications returns top N destination ports (applications) over the last N minutes.
+func (s *Store) TopApplications(n, minutes int) map[string]any {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	apps := map[string]*Agg{}
+	for _, f := range s.flows {
+		if f.Timestamp.Before(cutoff) { continue }
+		app := portAppName(f.DstPort)
+		c, ok := apps[app]
+		if !ok { c = &Agg{Key: app}; apps[app] = c }
+		c.Bytes += f.Bytes; c.Packets += f.Packets; c.Flows++
+	}
+	out := topN(apps, n)
+	return map[string]any{"window_minutes": minutes, "applications": out}
+}
+
+func portAppName(port uint16) string {
+	switch port {
+	case 20, 21: return "FTP"
+	case 22: return "SSH"
+	case 25: return "SMTP"
+	case 53: return "DNS"
+	case 80: return "HTTP"
+	case 110: return "POP3"
+	case 143: return "IMAP"
+	case 443: return "HTTPS"
+	case 465: return "SMTPS"
+	case 587: return "SMTP Submission"
+	case 993: return "IMAPS"
+	case 995: return "POP3S"
+	case 3306: return "MySQL"
+	case 3389: return "RDP"
+	case 5432: return "PostgreSQL"
+	case 8080: return "HTTP-Proxy"
+	case 8443: return "HTTPS-Alt"
+	case 2202: return "SSH-Alt"
+	default: return itoaU16(port)
+	}
+}
+
+func itoaU16(v uint16) string {
+	if v == 0 { return "0" }
+	var b []byte
+	for v > 0 { b = append([]byte{byte('0' + v%10)}, b...); v /= 10 }
+	return string(b)
+}

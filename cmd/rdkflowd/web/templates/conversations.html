@@ -1,0 +1,40 @@
+{{define "conversations"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Conversations</h2>
+      <p class="text-text-sec text-sm">Top conversações origem → destino</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="limitConv" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Conversation</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Packets</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
+        </tr>
+      </thead>
+      <tbody id="table-conv"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadConv(limit=10,minutes=60){
+  const r=await fetch(`/api/conversations?limit=${limit}&minutes=${minutes}`,{credentials:'same-origin'}).then(r=>r.json());
+  const c=r.conversations?.conversations??[];
+  const html=c.map(x=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${x.key}</td><td class="font-mono">${x.bytes}</td><td class="font-mono">${x.packets}</td><td class="font-mono">${x.flows}</td></tr>`).join('');
+  document.getElementById('table-conv').innerHTML=html||'<tr><td colspan="4" class="text-text-muted py-4">sem dados</td></tr>';
+}
+document.getElementById('limitConv').addEventListener('change',()=>loadConv(document.getElementById('limitConv').value));
+loadConv();setInterval(()=>loadConv(document.getElementById('limitConv').value),15000);
+</script>
+{{end}}
