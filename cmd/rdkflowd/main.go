@@ -320,6 +320,15 @@ func main() {
 		} else {
 			alerts = st.Alerts(limit)
 		}
+		if r.URL.Query().Get("format") == "csv" {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-alerts.csv")
+			w.Write([]byte("timestamp,severity,rule_name,message,value,threshold,source,resolved\n"))
+			for _, a := range alerts {
+				w.Write([]byte(a.Timestamp.Format(time.RFC3339)+","+a.Severity+","+a.RuleName+","+a.Message+","+strconv.FormatFloat(a.Value,'f',2,64)+","+strconv.FormatFloat(a.Threshold,'f',2,64)+","+a.Source+","+strconv.FormatBool(a.Resolved)+"\n"))
+			}
+			return
+		}
 		writeJSON(w, map[string]any{"ok": true, "alerts": alerts})
 	}))
 	mux.HandleFunc("/api/alerts/{id}/ack", requireAuth(func(w http.ResponseWriter, r *http.Request) {

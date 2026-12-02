@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.3.0] - 2026-12-02
+
+### Added
+- /api/alerts CSV export (?format=csv).
+- Alert model: added RuleName, Value, Threshold fields.
+
 ## [3.2.0] - 2026-12-02
 
 ### Added

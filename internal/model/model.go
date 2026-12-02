@@ -37,8 +37,11 @@ type Alert struct {
 	ID        string         `json:"id"`
 	Timestamp time.Time      `json:"timestamp"`
 	Severity  string         `json:"severity"`
-	Source    string         `json:"source"`
+	RuleName  string         `json:"rule_name"`
 	Message   string         `json:"message"`
+	Value     float64        `json:"value"`
+	Threshold float64        `json:"threshold"`
+	Source    string         `json:"source"`
 	Meta      map[string]any `json:"meta,omitempty"`
 	Resolved  bool           `json:"resolved"`
 }
