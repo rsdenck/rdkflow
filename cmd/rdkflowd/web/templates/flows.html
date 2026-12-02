@@ -9,6 +9,9 @@
       <select id="limitFlows" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
         <option value="20">20</option><option value="50">50</option><option value="100">100</option>
       </select>
+      <select id="timerangeFlows" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1h</option><option value="360">6h</option><option value="1440">24h</option><option value="10080">7d</option>
+      </select>
       <button onclick="exportFlowsCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
         <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
       </button>
@@ -40,7 +43,8 @@
 const LIMITS=[20,50,100];
 async function loadFlows(page=1,limit=20){
   const off=(page-1)*limit;
-  const r=await fetch(`/api/flows?limit=${limit}&offset=${off}`,{credentials:'same-origin'}).then(r=>r.json());
+  const m=document.getElementById('timerangeFlows').value;
+  const r=await fetch(`/api/flows?limit=${limit}&offset=${off}&minutes=${m}`,{credentials:'same-origin'}).then(r=>r.json());
   const flows=r.flows??[];
   const html=flows.map(f=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${f.timestamp}</td><td class="font-mono">${f.src_addr}:${f.src_port}</td><td class="font-mono">${f.dst_addr}:${f.dst_port}</td><td class="font-mono text-text-muted">${f.proto}</td><td class="font-mono">${f.bytes}</td><td class="font-mono">${f.packets}</td><td class="font-mono">${f.exporter}</td><td>${f.protocol}</td></tr>`).join('');
   document.getElementById('table-flows').innerHTML=html||'<tr><td colspan="8" class="text-text-muted py-4">sem dados</td></tr>';
@@ -55,6 +59,7 @@ function renderPagination(page,limit,total){
   document.getElementById('pagination-flows').innerHTML=html;
 }
 document.getElementById('limitFlows').addEventListener('change',()=>loadFlows(1,document.getElementById('limitFlows').value));
+document.getElementById('timerangeFlows').addEventListener('change',()=>loadFlows(1,document.getElementById('limitFlows').value));
 loadFlows();
 function exportFlowsCSV(){
   const limit=document.getElementById('limitFlows').value;

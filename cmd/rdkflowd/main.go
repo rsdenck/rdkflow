@@ -289,6 +289,7 @@ func main() {
 	mux.HandleFunc("/api/flows", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
 		offset, _ := strconv.Atoi(r.URL.Query().Get("offset")); if offset < 0 { offset = 0 }
+		minutes, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if minutes == 0 { minutes = 0 }
 		if r.URL.Query().Get("format") == "csv" {
 			w.Header().Set("Content-Type", "text/csv")
 			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-flows.csv")
@@ -298,7 +299,13 @@ func main() {
 			}
 			return
 		}
-		writeJSON(w, map[string]any{"ok": true, "flows": st.Flows(limit, offset), "count": st.FlowsCount(), "limit": limit, "offset": offset})
+		var flows []model.Flow
+		if minutes > 0 {
+			flows = st.FlowsByTime(minutes, limit, offset)
+		} else {
+			flows = st.Flows(limit, offset)
+		}
+		writeJSON(w, map[string]any{"ok": true, "flows": flows, "count": st.FlowsCount(), "limit": limit, "offset": offset})
 	}))
 	mux.HandleFunc("/api/snmp", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }

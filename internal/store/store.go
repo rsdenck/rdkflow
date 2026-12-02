@@ -59,6 +59,26 @@ func (s *Store) Flows(limit, offset int) []model.Flow {
 	return revF(s.flows[start:end])
 }
 func (s *Store) FlowsCount() int { s.mu.RLock(); defer s.mu.RUnlock(); return len(s.flows) }
+
+func (s *Store) FlowsByTime(minutes, limit, offset int) []model.Flow {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	var filtered []model.Flow
+	for _, f := range s.flows {
+		if f.Timestamp.Before(cutoff) { continue }
+		filtered = append(filtered, f)
+	}
+	// reverse for newest first
+	var rev []model.Flow
+	for i := len(filtered) - 1; i >= 0; i-- { rev = append(rev, filtered[i]) }
+	// apply offset and limit
+	if offset < 0 { offset = 0 }
+	if offset > len(rev) { offset = len(rev) }
+	rev = rev[offset:]
+	if limit > 0 && len(rev) > limit { rev = rev[:limit] }
+	return rev
+}
 func (s *Store) SNMP(limit int) []model.SNMPMetric { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.snmp){limit=len(s.snmp)}; return revS(s.snmp[len(s.snmp)-limit:]) }
 func (s *Store) Alerts(limit int) []model.Alert { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.alerts){limit=len(s.alerts)}; return revA(s.alerts[len(s.alerts)-limit:]) }
 func (s *Store) ResolveAlert(id string) bool { s.mu.Lock(); defer s.mu.Unlock(); for i := range s.alerts { if s.alerts[i].ID == id { s.alerts[i].Resolved = true; return true } }; return false }

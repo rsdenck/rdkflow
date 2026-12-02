@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.1.0] - 2026-12-02
+
+### Added
+- Flows page: time range selector (1h, 6h, 24h, 7d).
+- /api/flows supports minutes parameter for time-filtered queries.
+- Store.FlowsByTime method.
+
 ## [3.0.0] - 2026-12-02
 
 ### Added
