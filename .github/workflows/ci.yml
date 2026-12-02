@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libpcap-dev snmp
+      - name: Download modules
+        run: go mod download
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+      - name: Test with race detector
+        run: go test -race ./...
+      - name: Build all binaries
+        run: |
+          go build -o /tmp/rdkflowd ./cmd/rdkflowd
+          go build -o /tmp/rdkipfixd ./cmd/rdkipfixd
+          go build -o /tmp/rdksnmpd ./cmd/rdksnmpd
+          go build -o /tmp/rdkpcapd ./cmd/rdkpcapd
+          go build -o /tmp/rdkprobe ./cmd/rdkprobe
+          go build -o /tmp/rdkbgp ./cmd/rdkbgp

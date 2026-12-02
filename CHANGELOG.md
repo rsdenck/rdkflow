@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.5.0] - 2026-12-02
+
+### Added
+- Integration tests for all protocol decoders (NFv5 multi-record, NFv9 full cycle, IPFIX full cycle, template expiration, malformed packets).
+- GitHub Actions CI workflow (.github/workflows/ci.yml): vet, test, test -race, build all binaries.
+- Race-detector test coverage for collector package.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added
