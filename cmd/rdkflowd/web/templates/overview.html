@@ -6,7 +6,10 @@
       <p class="text-text-sec text-sm">Tráfego, exporters, BGP e alertas atuais</p>
     </div>
     <div class="flex items-center gap-2">
-      <button class="btn-accent px-3 py-1.5 text-xs rounded font-medium" hx-get="/api/timeseries?minutes=60" hx-target="#chart-timeseries" hx-swap="innerHTML">
+      <select id="timerange" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1 hora</option><option value="360">6 horas</option><option value="1440">24 horas</option><option value="10080">7 dias</option>
+      </select>
+      <button class="btn-accent px-3 py-1.5 text-xs rounded font-medium" onclick="loadAll()">
         <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
       </button>
     </div>
@@ -122,9 +125,11 @@ async function loadProto(){
 }
 loadProto();setInterval(loadProto,15000);
 let lastFlows=0, lastFlowsTime=Date.now();
+function tr(){return document.getElementById('timerange').value;}
 async function loadKPIs(){
   try{
-    const [s,t]=await Promise.all([fetch('/api/stats',{credentials:'same-origin'}).then(r=>r.json()),fetch('/api/timeseries?minutes=60',{credentials:'same-origin'}).then(r=>r.json())]);
+    const m=tr();
+    const [s,t]=await Promise.all([fetch('/api/stats',{credentials:'same-origin'}).then(r=>r.json()),fetch('/api/timeseries?minutes='+m,{credentials:'same-origin'}).then(r=>r.json())]);
     const flows=s.stats?.flows??0;
     document.getElementById('kpi-flows').textContent=flows;
     document.getElementById('kpi-snmp').textContent=s.stats?.snmp??0;
@@ -141,7 +146,7 @@ loadKPIs();setInterval(loadKPIs,15000);
 function initTalkersChart(){var chart=echarts.init(document.getElementById('chart-talkers'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:30,right:20,bottom:80,top:40},xAxis:{type:'category',axisLabel:{color:'#71717a',fontSize:11,rotate:30},axisLine:{lineStyle:{color:'#27272d'}}},yAxis:{type:'value',axisLabel:{color:'#71717a',fontSize:11},axisLine:{lineStyle:{color:'#27272d'}}},series:[{name:'Bytes',type:'bar',itemStyle:{color:'#ff6a00'},data:[]}]})}
 async function loadTalkers(){
   try{
-    const r=await fetch('/api/toptalkers?limit=8&minutes=60',{credentials:'same-origin'}).then(r=>r.json());
+    const r=await fetch('/api/toptalkers?limit=8&minutes='+tr(),{credentials:'same-origin'}).then(r=>r.json());
     const tb=r.toptalkers?.top_src??[];
     const html=tb.map(x=>`<tr><td class="font-mono">${x.key}</td><td class="font-mono">${x.bytes}</td><td class="font-mono">${x.packets}</td><td class="font-mono">${x.flows}</td><td><span class="text-xs border border-[#27272d] px-1.5 py-0.5 rounded text-text-muted">src</span></td></tr>`).join('');
     document.getElementById('table-talkers').innerHTML=html||'<tr><td colspan="5" class="text-text-muted py-4">sem dados</td></tr>';
@@ -150,6 +155,16 @@ async function loadTalkers(){
   }catch(e){}
 }
 loadTalkers();setInterval(loadTalkers,15000);
+async function loadProto(){
+  try{
+    const r=await fetch('/api/aggregate?limit=20',{credentials:'same-origin'}).then(r=>r.json());
+    const agg=r.aggregate??{};
+    const protos=agg.top_proto??[];
+    const chart=echarts.getInstanceByDom(document.getElementById('chart-proto'));
+    if(chart){chart.setOption({series:[{data:protos.map(x=>({value:x.bytes,name:x.key}))}]})}
+  }catch(e){}
+}
+loadProto();setInterval(loadProto,15000);
 async function loadAlertsOverview(){
   try{
     const r=await fetch('/api/alerts-active',{credentials:'same-origin'}).then(r=>r.json());
@@ -158,5 +173,7 @@ async function loadAlertsOverview(){
   }catch(e){}
 }
 loadAlertsOverview();setInterval(loadAlertsOverview,15000);
+function loadAll(){loadKPIs();loadTalkers();loadProto();loadAlertsOverview();}
+document.getElementById('timerange').addEventListener('change',loadAll);
 </script>
 {{end}}

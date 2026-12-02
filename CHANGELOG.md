@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.8.0] - 2026-12-02
+
+### Added
+- Overview dashboard: time range selector (1h, 6h, 24h, 7d) applied to all charts and KPIs.
+- Refresh button loads all charts at once.
+
 ## [2.7.0] - 2026-12-02
 
 ### Added
