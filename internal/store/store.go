@@ -158,7 +158,7 @@ func (s *Store) TopTalkers(n, minutes int) map[string]any {
 }
 
 // Explore filters flows by key=value query (comma separated), groups by field, paginates.
-func (s *Store) Explore(q, groupBy string, limit, minutes int) map[string]any {
+func (s *Store) Explore(q, groupBy string, limit, offset, minutes int) map[string]any {
 	s.mu.RLock(); defer s.mu.RUnlock()
 	now := time.Now().UTC()
 	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
@@ -211,8 +211,11 @@ func (s *Store) Explore(q, groupBy string, limit, minutes int) map[string]any {
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i]["Bytes"].(uint64) > out[j]["Bytes"].(uint64) })
+	if offset > 0 && len(out) > offset { out = out[offset:] }
 	if limit > 0 && len(out) > limit { out = out[:limit] }
-	return map[string]any{"window_minutes": minutes, "total": total, "groups": out, "rows": rows[:minInt(len(rows), limit)]}
+	if offset > 0 && len(rows) > offset { rows = rows[offset:] }
+	if limit > 0 && len(rows) > limit { rows = rows[:limit] }
+	return map[string]any{"window_minutes": minutes, "total": total, "groups": out, "rows": rows, "offset": offset, "limit": limit}
 }
 
 func strconvIfaceFlow(p uint8) string { return strconv.Itoa(int(p)) }

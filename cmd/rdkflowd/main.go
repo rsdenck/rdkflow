@@ -322,8 +322,9 @@ func main() {
 		q := r.URL.Query().Get("q")
 		groupBy := r.URL.Query().Get("groupBy")
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 20 }
+		offset, _ := strconv.Atoi(r.URL.Query().Get("offset")); if offset < 0 { offset = 0 }
 		minutes, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if minutes == 0 { minutes = 60 }
-		res := st.Explore(q, groupBy, limit, minutes)
+		res := st.Explore(q, groupBy, limit, offset, minutes)
 		if r.URL.Query().Get("format") == "csv" {
 			w.Header().Set("Content-Type", "text/csv")
 			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-explore.csv")

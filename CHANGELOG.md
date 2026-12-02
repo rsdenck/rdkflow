@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.2.0] - 2026-12-02
+
+### Added
+- Data Explorer: offset-based pagination (/api/explore?offset=&limit=).
+- Store.Explore supports offset parameter.
+- Pagination metadata (offset, limit) in explore response.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added
