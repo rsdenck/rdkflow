@@ -13,6 +13,9 @@
       <input id="probe-port" placeholder="port" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-20">
       <input id="probe-url" placeholder="url (ex: https://google.com)" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-64">
       <button onclick="runProbe()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">Executar</button>
+      <select id="timerangeProbes" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1h</option><option value="360">6h</option><option value="1440">24h</option><option value="10080">7d</option>
+      </select>
     </div>
   </div>
 
@@ -40,7 +43,22 @@ function renderProbes(){
   const html=probeHistory.slice().reverse().map(p=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${p.timestamp}</td><td class="font-mono">${p.type}</td><td class="font-mono">${p.target}</td><td class="font-mono">${p.port||'-'}</td><td><span class="text-xs border px-1.5 py-0.5 rounded ${p.success?'text-success border-[#22c55e]/30 bg-[#22c55e]/10':'text-danger border-[#ef4444]/30 bg-[#ef4444]/10'}">${p.success?'OK':'FAIL'}</span></td><td class="font-mono">${p.latency_ms?.toFixed(2)||'-'}</td><td class="font-mono text-text-muted text-xs">${p.error||'-'}</td></tr>`).join('');
   document.getElementById('table-probes').innerHTML=html||'<tr><td colspan="7" class="text-text-muted py-4">sem medições</td></tr>';
 }
+async function loadProbesHistory(){
+  const m=document.getElementById('timerangeProbes').value;
+  try{
+    const r=await fetch('/api/probes?limit=100&minutes='+m,{credentials:'same-origin'}).then(r=>r.json());
+    const ps=r.probes??[];
+    probeHistory=ps.map(p=>({target:p.target,type:p.type,port:p.port,success:p.success,latency_ms:p.latency_ms,error:p.error||'',status_code:p.status_code||0,timestamp:p.timestamp}));
+    loadProbesHistory();
+document.getElementById('timerangeProbes').addEventListener('change',loadProbesHistory);
+renderProbes();
+  }catch(e){}
+}
 async function runProbe(){
+  const target=document.getElementById('probe-target').value;const type=document.getElementById('probe-type').value;
+  const port=document.getElementById('probe-port').value;const url=document.getElementById('probe-url').value;
+  if(!target&&!url){alert('Informe target ou url');return;}
+  let apiUrl='';
   const target=document.getElementById('probe-target').value;const type=document.getElementById('probe-type').value;
   const port=document.getElementById('probe-port').value;const url=document.getElementById('probe-url').value;
   if(!target&&!url){alert('Informe target ou url');return;}
@@ -55,9 +73,13 @@ async function runProbe(){
     const p={target:res.target,type:res.type,port:res.port||0,success:res.success,latency_ms:res.latency_ms,error:res.error||'',status_code:res.status_code||0,timestamp:new Date().toLocaleString('pt-BR')};
     probeHistory.push(p);if(probeHistory.length>100)probeHistory=probeHistory.slice(-100);
     localStorage.setItem('rdk_probes',JSON.stringify(probeHistory));
-    renderProbes();
+    loadProbesHistory();
+document.getElementById('timerangeProbes').addEventListener('change',loadProbesHistory);
+renderProbes();
   }catch(e){alert('Erro na medição');}
 }
+loadProbesHistory();
+document.getElementById('timerangeProbes').addEventListener('change',loadProbesHistory);
 renderProbes();
 </script>
 {{end}}

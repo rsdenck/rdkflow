@@ -338,7 +338,14 @@ func main() {
 	}))
 	mux.HandleFunc("/api/probes", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
-		writeJSON(w, map[string]any{"ok": true, "probes": st.Probes(limit)})
+		minutes, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if minutes == 0 { minutes = 0 }
+		var probes []model.ProbeResult
+		if minutes > 0 {
+			probes = st.ProbesByTime(minutes, limit)
+		} else {
+			probes = st.Probes(limit)
+		}
+		writeJSON(w, map[string]any{"ok": true, "probes": probes})
 	}))
 	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
 	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))

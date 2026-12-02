@@ -97,6 +97,20 @@ func (s *Store) AlertsByTime(minutes, limit int) []model.Alert {
 }
 func (s *Store) ResolveAlert(id string) bool { s.mu.Lock(); defer s.mu.Unlock(); for i := range s.alerts { if s.alerts[i].ID == id { s.alerts[i].Resolved = true; return true } }; return false }
 func (s *Store) Probes(limit int) []model.ProbeResult { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.probes){limit=len(s.probes)}; return revP(s.probes[len(s.probes)-limit:]) }
+func (s *Store) ProbesByTime(minutes, limit int) []model.ProbeResult {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	var filtered []model.ProbeResult
+	for _, p := range s.probes {
+		if p.Timestamp.Before(cutoff) { continue }
+		filtered = append(filtered, p)
+	}
+	var rev []model.ProbeResult
+	for i := len(filtered) - 1; i >= 0; i-- { rev = append(rev, filtered[i]) }
+	if limit > 0 && len(rev) > limit { rev = rev[:limit] }
+	return rev
+}
 
 type Agg struct { Key string `json:"key"`; Bytes uint64 `json:"bytes"`; Packets uint64 `json:"packets"`; Flows uint64 `json:"flows"` }
 
