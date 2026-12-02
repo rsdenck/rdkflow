@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.0] - 2026-12-02
+
+### Added
+- `internal/rdkldap`: LDAP authentication module (rdkldap) with configurable bind/search/user filter, StartTLS/insecure options.
+- `internal/auth`: signed session cookie authentication.
+- Login/logout web flow in `rdkflowd`; dashboard protected by session.
+- Iconify icons (icones.js.org ecosystem) in frontend; no emojis in UI.
+- Local admin fallback when LDAP is not configured (`RDK_ADMIN_USER`/`RDK_ADMIN_PASS`).
+
+### Changed
+- `/api/ingest/*` remains accessible from localhost for internal collectors; UI/API require session.
+- Frontend updated with logout and icon-based navigation.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

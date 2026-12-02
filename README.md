@@ -158,6 +158,21 @@ curl -s -X POST http://127.0.0.1:9500/api/ingest/flow \
   }'
 ```
 
+## Authentication (rdkldap)
+
+rdkFlow supports LDAP authentication through `internal/rdkldap`.
+
+Environment variables:
+
+- `RDK_LDAP_URL` - LDAP server URL (e.g. `ldaps://ldap.example.com:636`)
+- `RDK_LDAP_BASE_DN` - search base DN
+- `RDK_LDAP_BIND_DN` / `RDK_LDAP_BIND_PASS` - service bind credentials
+- `RDK_LDAP_USER_FILTER` - user filter, default `(uid=%s)`
+- `RDK_LDAP_STARTTLS` - `true|false`
+- `RDK_LDAP_INSECURE` - skip TLS verify (development only)
+- `RDK_SESSION_SECRET` - session signing secret
+- `RDK_ADMIN_USER` / `RDK_ADMIN_PASS` - local fallback when LDAP is not configured
+
 ## Security and Operations
 
 - Bind management interfaces to trusted addresses (`127.0.0.1` or internal network).
