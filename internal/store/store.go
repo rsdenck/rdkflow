@@ -61,6 +61,7 @@ func (s *Store) Flows(limit, offset int) []model.Flow {
 func (s *Store) FlowsCount() int { s.mu.RLock(); defer s.mu.RUnlock(); return len(s.flows) }
 func (s *Store) SNMP(limit int) []model.SNMPMetric { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.snmp){limit=len(s.snmp)}; return revS(s.snmp[len(s.snmp)-limit:]) }
 func (s *Store) Alerts(limit int) []model.Alert { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.alerts){limit=len(s.alerts)}; return revA(s.alerts[len(s.alerts)-limit:]) }
+func (s *Store) ResolveAlert(id string) bool { s.mu.Lock(); defer s.mu.Unlock(); for i := range s.alerts { if s.alerts[i].ID == id { s.alerts[i].Resolved = true; return true } }; return false }
 func (s *Store) Probes(limit int) []model.ProbeResult { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.probes){limit=len(s.probes)}; return revP(s.probes[len(s.probes)-limit:]) }
 
 type Agg struct { Key string `json:"key"`; Bytes uint64 `json:"bytes"`; Packets uint64 `json:"packets"`; Flows uint64 `json:"flows"` }

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.5.0] - 2026-12-02
+
+### Added
+- Alert acknowledge/resolution: /api/alerts/{id}/ack endpoint.
+- Alert model: added Resolved field.
+- Store.ResolveAlert method.
+
 ## [2.4.0] - 2026-12-02
 
 ### Added

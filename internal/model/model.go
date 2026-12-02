@@ -40,6 +40,7 @@ type Alert struct {
 	Source    string         `json:"source"`
 	Message   string         `json:"message"`
 	Meta      map[string]any `json:"meta,omitempty"`
+	Resolved  bool           `json:"resolved"`
 }
 
 type ProbeResult struct {

@@ -292,6 +292,11 @@ func main() {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
 		writeJSON(w, map[string]any{"ok": true, "alerts": st.Alerts(limit)})
 	}))
+	mux.HandleFunc("/api/alerts/{id}/ack", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if !st.ResolveAlert(id) { http.Error(w, "not found", 404); return }
+		writeJSON(w, map[string]any{"ok": true, "id": id, "resolved": true})
+	}))
 	mux.HandleFunc("/api/probes", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
 		writeJSON(w, map[string]any{"ok": true, "probes": st.Probes(limit)})
