@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.6.0] - 2026-12-02
+
+### Added
+- Data Explorer: results table, pagination, CSV export.
+- Security: removed all .env files from git history (filter-branch), added .gitignore and .env.example.
+
 ## [3.5.0] - 2026-12-02
 
 ### Added
