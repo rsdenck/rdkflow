@@ -40,6 +40,7 @@
           <th class="text-left pb-2 text-text-muted font-mono">Threshold</th>
           <th class="text-left pb-2 text-text-muted font-mono">Source</th>
           <th class="text-left pb-2 text-text-muted font-mono">Resolved</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Action</th>
         </tr>
       </thead>
       <tbody id="table-alerts"></tbody>
@@ -60,9 +61,13 @@ async function loadAlerts(){
     const r=rules.rules??[];
     document.getElementById('alert-rules').innerHTML=r.map(x=>`<div class="p-2 rounded border border-[#27272d] bg-[#1a1a1e]"><div class="font-mono text-xs text-text-muted">${x.id}</div><div class="font-semibold text-sm">${x.name}</div><div class="text-text-muted text-xs">${x.field} ${x.operator} ${x.threshold} for ${x.For.Seconds}s</div></div>`).join('')||'<div class="text-text-muted text-sm">sem regras</div>';
     const h=hist.alerts??[];
-    document.getElementById('table-alerts').innerHTML=h.map(x=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${x.timestamp}</td><td class="font-mono ${x.severity==='critical'?'text-danger':''}">${x.severity}</td><td class="font-mono">${x.rule_name}</td><td>${x.message}</td><td class="font-mono">${x.value}</td><td class="font-mono">${x.threshold}</td><td class="font-mono text-text-muted">${x.source}</td><td class="font-mono">${x.resolved?'sim':'não'}</td></tr>`).join('')||'<tr><td colspan="8" class="text-text-muted py-4">sem histórico</td></tr>';
+    document.getElementById('table-alerts').innerHTML=h.map(x=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${x.timestamp}</td><td class="font-mono ${x.severity==='critical'?'text-danger':''}">${x.severity}</td><td class="font-mono">${x.rule_name}</td><td>${x.message}</td><td class="font-mono">${x.value}</td><td class="font-mono">${x.threshold}</td><td class="font-mono text-text-muted">${x.source}</td><td class="font-mono">${x.resolved?'sim':'não'}</td><td>${!x.resolved?`<button onclick="ackAlert('${x.id}')" class="text-xs border border-[#ff6a00] px-2 py-1 rounded text-accent hover:bg-[#2a1a0e]">Resolver</button>`:'<span class="text-xs text-success">resolvido</span>'}</td></tr>`).join('')||'<tr><td colspan="9" class="text-text-muted py-4">sem histórico</td></tr>';
   }catch(e){}
 }
 loadAlerts();setInterval(loadAlerts,15000);
+async function ackAlert(id){
+  await fetch('/api/alerts/'+id+'/ack',{method:'POST',credentials:'same-origin'});
+  loadAlerts();
+}
 </script>
 {{end}}

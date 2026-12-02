@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.6.0] - 2026-12-02
+
+### Added
+- Alerts page: "Resolver" button per alert, calls /api/alerts/{id}/ack.
+- Frontend ackAlert() JavaScript function.
+
 ## [2.5.0] - 2026-12-02
 
 ### Added
