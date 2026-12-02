@@ -1,0 +1,36 @@
+{{define "explorer"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Data Explorer</h2>
+      <p class="text-text-sec text-sm">Consultas filtradas e agrupadas sobre fluxos</p>
+    </div>
+  </div>
+
+  <div class="card p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+    <div class="md:col-span-4">
+      <label class="text-text-muted text-xs font-mono mb-1 block">Filtro</label>
+      <input id="q" placeholder="ex: src_addr=10.0.0.1" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+    </div>
+    <div class="md:col-span-3">
+      <label class="text-text-muted text-xs font-mono mb-1 block">Group by</label>
+      <select id="groupBy" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="src_addr">Source IP</option><option value="dst_addr">Dest IP</option><option value="proto">Protocolo</option><option value="exporter">Exporter</option>
+      </select>
+    </div>
+    <div class="md:col-span-2 flex items-end gap-2">
+      <button class="btn-accent w-full py-1.5 rounded font-medium text-xs" hx-get="/api/explore" hx-include="#q,#groupBy,#limit,#minutes" hx-target="#result-explore">Explorar</button>
+    </div>
+    <div class="md:col-span-2 flex items-end gap-2">
+      <select id="limit" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select>
+    </div>
+    <div class="md:col-span-1 flex items-end">
+      <select id="minutes" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none"><option value="60">60m</option><option value="1440">24h</option><option value="10080">7d</option></select>
+    </div>
+  </div>
+
+  <div class="card p-4" id="result-explore">
+    <div class="text-text-muted text-sm">Resultado da consulta aparecerá aqui.</div>
+  </div>
+</div>
+{{end}}

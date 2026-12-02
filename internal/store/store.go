@@ -2,6 +2,8 @@ package store
 
 import (
 	"sort"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 	"rdkflow/internal/model"
@@ -37,7 +39,18 @@ func (s *Store) AddAlert(a model.Alert) {
 func revF(in []model.Flow) []model.Flow { out:=make([]model.Flow,len(in)); copy(out,in); for i,j:=0,len(out)-1;i<j;i,j=i+1,j-1{out[i],out[j]=out[j],out[i]}; return out }
 func revS(in []model.SNMPMetric) []model.SNMPMetric { out:=make([]model.SNMPMetric,len(in)); copy(out,in); for i,j:=0,len(out)-1;i<j;i,j=i+1,j-1{out[i],out[j]=out[j],out[i]}; return out }
 func revA(in []model.Alert) []model.Alert { out:=make([]model.Alert,len(in)); copy(out,in); for i,j:=0,len(out)-1;i<j;i,j=i+1,j-1{out[i],out[j]=out[j],out[i]}; return out }
-func (s *Store) Flows(limit int) []model.Flow { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.flows){limit=len(s.flows)}; return revF(s.flows[len(s.flows)-limit:]) }
+func (s *Store) Flows(limit, offset int) []model.Flow {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	n := len(s.flows)
+	if offset < 0 { offset = 0 }
+	if offset > n { offset = n }
+	end := n - offset
+	start := end - limit
+	if limit <= 0 || start < 0 { start = 0 }
+	if end <= start { return nil }
+	return revF(s.flows[start:end])
+}
+func (s *Store) FlowsCount() int { s.mu.RLock(); defer s.mu.RUnlock(); return len(s.flows) }
 func (s *Store) SNMP(limit int) []model.SNMPMetric { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.snmp){limit=len(s.snmp)}; return revS(s.snmp[len(s.snmp)-limit:]) }
 func (s *Store) Alerts(limit int) []model.Alert { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.alerts){limit=len(s.alerts)}; return revA(s.alerts[len(s.alerts)-limit:]) }
 
@@ -134,3 +147,61 @@ func (s *Store) TopTalkers(n, minutes int) map[string]any {
 	}
 	return map[string]any{"window_minutes": minutes, "total_bytes": totalB, "top_src": topN(src, n), "top_dst": topN(dst, n)}
 }
+
+// Explore filters flows by key=value query (comma separated), groups by field, paginates.
+func (s *Store) Explore(q, groupBy string, limit, minutes int) map[string]any {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	filters := map[string]string{}
+	for _, part := range strings.Split(q, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" { continue }
+		kv := strings.SplitN(part, "=", 2)
+		if len(kv) == 2 { filters[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1]) }
+	}
+	type bucket struct{ Key string; Bytes uint64; Packets uint64; Flows uint64 }
+	buckets := map[string]*bucket{}
+	var total uint64
+	var rows []model.Flow
+	for _, f := range s.flows {
+		if f.Timestamp.Before(cutoff) { continue }
+		match := true
+		for k, v := range filters {
+			var fv string
+			switch k {
+			case "src_addr": fv = f.SrcAddr
+			case "dst_addr": fv = f.DstAddr
+			case "exporter": fv = f.Exporter
+			case "protocol": fv = f.Protocol
+			case "proto": fv = strconvIfaceFlow(f.Proto)
+			}
+			if fv != v { match = false; break }
+		}
+		if !match { continue }
+		total++
+		var g string
+		switch groupBy {
+		case "src_addr": g = f.SrcAddr
+		case "dst_addr": g = f.DstAddr
+		case "exporter": g = f.Exporter
+		case "proto": g = strconvIfaceFlow(f.Proto)
+		case "protocol": g = f.Protocol
+		default: g = f.SrcAddr
+		}
+		if g == "" { g = "unknown" }
+		b, ok := buckets[g]
+		if !ok { b = &bucket{Key: g}; buckets[g] = b }
+		b.Bytes += f.Bytes; b.Packets += f.Packets; b.Flows++
+		rows = append(rows, f)
+	}
+	out := make([]bucket, 0, len(buckets))
+	for _, b := range buckets { out = append(out, *b) }
+	sort.Slice(out, func(i, j int) bool { return out[i].Bytes > out[j].Bytes })
+	if limit > 0 && len(out) > limit { out = out[:limit] }
+	return map[string]any{"window_minutes": minutes, "total": total, "groups": out, "rows": rows[:minInt(len(rows), limit)]}
+}
+
+func strconvIfaceFlow(p uint8) string { return strconv.Itoa(int(p)) }
+
+func minInt(a, b int) int { if a < b { return a }; return b }

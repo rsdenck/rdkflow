@@ -1,0 +1,62 @@
+{{define "shell"}}
+<div class="flex h-screen overflow-hidden">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar bg-[#0a0a0d] border-r border-[#1f1f23] z-20 transition-width duration-200 flex flex-col">
+    <div class="p-4 flex items-center gap-3 border-b border-[#1f1f23]">
+      <iconify-icon icon="mdi:chart-sankey" class="text-accent w-6 h-6"></iconify-icon>
+      <h1 class="font-display text-xl font-bold tracking-tight">rdk<span class="text-accent">flow</span></h1>
+    </div>
+    <nav class="flex-1 overflow-y-auto p-2 space-y-1">
+      {{range .NavItems}}
+      <a href="{{.URL}}" class="flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg {{if .Active}}bg-[#1a1a1e] text-accent{{else}}text-text-sec hover:bg-[#131316] hover:text-text{{end}}">
+        {{if .Icon}}<iconify-icon icon="{{.Icon}}" class="w-5 h-5"></iconify-icon>{{end}}
+        <span class="sidebar-label whitespace-nowrap">{{.Label}}</span>
+      </a>
+      {{end}}
+    </nav>
+    <div class="p-3 border-t border-[#1f1f23]">
+      <a href="/logout" class="flex items-center gap-3 px-3 py-2.5 text-sm text-danger hover:bg-[#2a1111] rounded-lg">
+        <iconify-icon icon="mdi:logout" class="w-5 h-5"></iconify-icon>
+        <span class="sidebar-label whitespace-nowrap">Sair</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex flex-col w-0 flex-1 min-w-0 bg-[#09090b]">
+    <!-- Topbar -->
+    <header class="h-16 border-b border-[#1f1f23] flex items-center justify-between px-6 bg-[#09090b]/80 backdrop-blur z-10">
+      <div class="flex items-center gap-4">
+        <button id="toggleSidebar" class="p-2 text-text-sec hover:text-text rounded hover:bg-[#131316] md:hidden">
+          <iconify-icon icon="mdi:menu" class="w-5 h-5"></iconify-icon>
+        </button>
+        <div class="hidden md:flex items-center gap-1">
+          <iconify-icon icon="mdi:clock-outline" class="w-4 h-4 text-text-muted"></iconify-icon>
+          <span id="clock" class="font-mono text-xs text-text-muted"></span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="hidden sm:inline font-mono text-xs text-text-muted">{{.User.Username}}</span>
+        <img class="w-8 h-8 rounded-full border border-[#1f1f23]" src="https://ui-avatars.com/api/?name={{.User.Username}}&background=ff6a00&color=09090b" alt="user">
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main id="main-content" class="flex-1 overflow-y-auto p-6">
+      {{if eq .ContentTemplate "overview"}}{{template "overview" .}}{{end}}
+      {{if eq .ContentTemplate "flows"}}{{template "flows" .}}{{end}}
+      {{if eq .ContentTemplate "explorer"}}{{template "explorer" .}}{{end}}
+    </main>
+  </div>
+</div>
+
+<script>
+document.getElementById('clock').textContent = new Date().toLocaleString('pt-BR');
+setInterval(()=>{document.getElementById('clock').textContent = new Date().toLocaleString('pt-BR')},1000);
+document.getElementById('toggleSidebar')?.addEventListener('click',()=>{
+  const s=document.getElementById('sidebar');
+  s.classList.toggle('sidebar-collapsed');
+  s.querySelectorAll('.sidebar-label').forEach(el=>el.hidden=s.classList.contains('sidebar-collapsed'));
+});
+</script>
+{{end}}

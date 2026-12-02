@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.6.0] - 2026-12-02
+
+### Added
+- Complete Go-first frontend (rdkFlow Console) per `pt/web.md`.
+- Go `html/template` + `embed` for server-side rendered pages (no Node.js, no React/Vue).
+- Tailwind CSS, Iconify icons (icones.js.org), Apache ECharts charts.
+- Application shell: collapsible sidebar, topbar with user menu, main content.
+- Pages: Login (rdkldap), Visão geral (Network Overview), Flows (paginated), Data Explorer.
+- HTMX-ready partials: `/partial/overview`, `/partial/flows`, `/partial/explorer`.
+- API pagination: `/api/flows?limit=&offset=` returns `count`.
+- `/api/explore` filtered/grouped flow query endpoint.
+- Design system doc: `docs/FRONTEND_DESIGN_SYSTEM.md`.
+- Zero emojis in UI; icons only from Iconify.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

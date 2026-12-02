@@ -1,0 +1,41 @@
+{{define "login"}}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rdkflow - Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{background:#09090b;color:#f4f4f5;font-family:Inter,system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center}
+.font-display{font-family:"Space Grotesk",sans-serif}
+.box{width:min(420px,calc(100vw-32px));border:1px solid #1f1f23;background:#0f0f12;padding:28px;border-radius:8px}
+h1{margin:0 0 6px;font:600 28px/1 "Space Grotesk",sans-serif;letter-spacing:-.03em}
+h1 span{color:#ff6a00}
+.sub{color:#8a8a93;font:12px "JetBrains Mono",monospace;margin-bottom:24px}
+label{display:block;color:#a1a1aa;font-size:12px;margin-bottom:6px}
+input{width:100%;box-sizing:border-box;background:#09090b;border:1px solid #27272d;color:#f4f4f5;padding:11px 12px;font:14px Inter,sans-serif;margin-bottom:14px;border-radius:6px}
+input:focus{outline:none;border-color:#ff6a00}
+button{width:100%;background:#ff6a00;color:#09090b;border:0;padding:11px 12px;font:600 13px Inter,sans-serif;cursor:pointer;border-radius:6px}
+button:hover{background:#e55a00}
+.err{background:#2a1111;border:1px solid #7f1d1d;color:#fca5a5;padding:10px 12px;font-size:12px;margin-bottom:14px;border-radius:6px}
+.meta{margin-top:18px;color:#71717a;font:11px "JetBrains Mono",monospace;display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<form class="box" method="post" action="/login">
+  <h1>rdk<span style="color:#ff6a00">flow</span></h1>
+  <div class="sub">Network Intelligence &amp; Flow Analytics</div>
+  {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+  <label for="username">Usuário</label>
+  <input id="username" name="username" autocomplete="username" required>
+  <label for="password">Senha</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required>
+  <button type="submit">Entrar</button>
+  <div class="meta"><iconify-icon icon="mdi:shield-lock-outline"></iconify-icon> LDAP via rdkldap</div>
+</form>
+</body>
+</html>
+{{end}}

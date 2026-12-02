@@ -1,0 +1,57 @@
+{{define "flows"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Flow Analytics</h2>
+      <p class="text-text-sec text-sm">Registros de fluxo normalizados dos exporters</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="limitFlows" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="20">20</option><option value="50">50</option><option value="100">100</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Time</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Src</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Dst</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Proto</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Pkts</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Exporter</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Tipo</th>
+        </tr>
+      </thead>
+      <tbody id="table-flows"></tbody>
+    </table>
+  </div>
+  <div id="pagination-flows" class="flex items-center justify-center gap-1 text-xs"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+const LIMITS=[20,50,100];
+async function loadFlows(page=1,limit=20){
+  const off=(page-1)*limit;
+  const r=await fetch(`/api/flows?limit=${limit}&offset=${off}`,{credentials:'same-origin'}).then(r=>r.json());
+  const flows=r.flows??[];
+  const html=flows.map(f=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${f.timestamp}</td><td class="font-mono">${f.src_addr}:${f.src_port}</td><td class="font-mono">${f.dst_addr}:${f.dst_port}</td><td class="font-mono text-text-muted">${f.proto}</td><td class="font-mono">${f.bytes}</td><td class="font-mono">${f.packets}</td><td class="font-mono">${f.exporter}</td><td>${f.protocol}</td></tr>`).join('');
+  document.getElementById('table-flows').innerHTML=html||'<tr><td colspan="8" class="text-text-muted py-4">sem dados</td></tr>';
+  renderPagination(page,limit,r.count??flows.length);
+}
+function renderPagination(page,limit,total){
+  const pages=Math.ceil(total/limit)||1;
+  const btn=(p,label,disabled)=>`<button onclick="loadFlows(${p},${document.getElementById('limitFlows').value})" class="px-2.5 py-1 rounded border border-[#27272d] bg-[#09090b] text-text ${disabled?'opacity-50 cursor-not-allowed':''} hover:${disabled?'':'bg-[#1a1a1e]'}">${label}</button>`;
+  let html=btn(Math.max(1,page-9),'<<',page<=1)+btn(page-1,'<',page<=1);
+  for(let p=Math.max(1,page-2);p<=Math.min(pages,page+2);p++){html+=`<button onclick="loadFlows(${p},${document.getElementById('limitFlows').value})" class="px-2.5 py-1 rounded border ${p===page?'border-accent text-accent bg-[#1a1a1e]':'border-[#27272d] bg-[#09090b]'}">${p}</button>`}
+  html+=btn(Math.min(pages,page+1),'>',page>=pages)+btn(pages,'>>',page>=pages);
+  document.getElementById('pagination-flows').innerHTML=html;
+}
+document.getElementById('limitFlows').addEventListener('change',()=>loadFlows(1,document.getElementById('limitFlows').value));
+loadFlows();
+</script>
+{{end}}

@@ -25,7 +25,7 @@ This document tracks implementation maturity against the Phase 2 specification (
 | rdkdns/enrichment | Planned | DNS/GeoIP/ASN enrichment not implemented |
 | Storage (ClickHouse/Postgres) | In Progress | Optional ClickHouse HTTP sink (JSONEachRow batch); PostgreSQL/config store not implemented |
 | NATS JetStream | In Progress | Optional NATS publish hook; no JetStream contracts/consumers |
-| Web Console | In Progress | Basic dashboard; not full Phase 2 console |
+| Web Console | Implemented | Go templates + HTMX + Tailwind + ECharts; login, overview, flows, explorer |
 | Security/RBAC | Implemented | Session auth + rdkldap LDAP login; RBAC/TLS pending |
 | Tests/CI | In Progress | Unit tests being added; no CI pipeline yet |
 

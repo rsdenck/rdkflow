@@ -1,0 +1,114 @@
+{{define "overview"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Visão geral da rede</h2>
+      <p class="text-text-sec text-sm">Tráfego, exporters, BGP e alertas atuais</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button class="btn-accent px-3 py-1.5 text-xs rounded font-medium" hx-get="/api/timeseries?minutes=60" hx-target="#chart-timeseries" hx-swap="innerHTML">
+        <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">Total de flows</p>
+          <p class="text-2xl font-bold mt-1" id="kpi-flows">-</p>
+        </div>
+        <div class="p-2 bg-[#1a1a1e] rounded"><iconify-icon icon="mdi:counter" class="w-5 h-5 text-accent"></iconify-icon></div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">SNMP métricas</p>
+          <p class="text-2xl font-bold mt-1" id="kpi-snmp">-</p>
+        </div>
+        <div class="p-2 bg-[#1a1a1e] rounded"><iconify-icon icon="mdi:access-point-network" class="w-5 h-5 text-accent"></iconify-icon></div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">Alertas ativos</p>
+          <p class="text-2xl font-bold mt-1 text-danger" id="kpi-alerts">-</p>
+        </div>
+        <div class="p-2 bg-[#2a1111] rounded"><iconify-icon icon="mdi:bell-outline" class="w-5 h-5 text-danger"></iconify-icon></div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">Exporters ativos</p>
+          <p class="text-2xl font-bold mt-1" id="kpi-exporters">-</p>
+        </div>
+        <div class="p-2 bg-[#1a1a1e] rounded"><iconify-icon icon="mdi:server-network" class="w-5 h-5 text-accent"></iconify-icon></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Tráfego (últimos 60 min)</h3>
+      <div id="chart-timeseries" class="chart"></div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Top protocolos</h3>
+      <div id="chart-proto" class="chart"></div>
+    </div>
+  </div>
+
+  <!-- Top talkers table -->
+  <div class="card p-4">
+    <h3 class="font-semibold text-text mb-4">Top Talkers</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-[#1f1f23]">
+            <th class="text-left pb-2 text-text-muted font-mono">Endereço</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Pacotes</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Tipo</th>
+          </tr>
+        </thead>
+        <tbody id="table-talkers" class="text-text">
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+function initTimeseries(){var chart=echarts.init(document.getElementById('chart-timeseries'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'axis'},grid:{left:40,right:20,bottom:40,top:40},xAxis:{type:'category',boundaryGap:false,axisLine:{lineStyle:{color:'#27272d'}},axisLabel:{color:'#71717a',fontSize:11}},yAxis:{type:'value',axisLine:{lineStyle:{color:'#27272d'}},axisLabel:{color:'#71717a',fontSize:11}},series:[{name:'Bytes',type:'line',smooth:true,areaStyle:{},color:'#ff6a00',data:[]}]})}
+function initProto(){var chart=echarts.init(document.getElementById('chart-proto'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'item'},legend:{bottom:0,textStyle:{color:'#71717a',fontSize:11}},series:[{name:'Protocolos',type:'pie',radius:['40%','70%'],avoidLabelOverlap:false,label:{show:false},labelLine:{show:false},data:[{value:100,name:'Sem dados'}],color:['#ff6a00','#22c55e','#f59e0b','#ef4444']}]})}
+initTimeseries();initProto();
+async function loadKPIs(){
+  try{
+    const [s,t]=await Promise.all([fetch('/api/stats',{credentials:'same-origin'}).then(r=>r.json()),fetch('/api/timeseries?minutes=60',{credentials:'same-origin'}).then(r=>r.json())]);
+    document.getElementById('kpi-flows').textContent=s.stats?.flows??0;
+    document.getElementById('kpi-snmp').textContent=s.stats?.snmp??0;
+    const ts=t.timeseries?.points??[];
+    const chart=echarts.getInstanceByDom(document.getElementById('chart-timeseries'));
+    if(chart){chart.setOption({series:[{data:ts.map(p=>p.bytes)}],xAxis:{data:ts.map(p=>p.ts)}})}
+  }catch(e){}
+}
+loadKPIs();setInterval(loadKPIs,15000);
+async function loadTalkers(){
+  try{
+    const r=await fetch('/api/toptalkers?limit=8&minutes=60',{credentials:'same-origin'}).then(r=>r.json());
+    const tb=r.toptalkers?.top_src??[];
+    const html=tb.map(x=>`<tr><td class="font-mono">${x.key}</td><td class="font-mono">${x.bytes}</td><td class="font-mono">${x.packets}</td><td class="font-mono">${x.flows}</td><td><span class="text-xs border border-[#27272d] px-1.5 py-0.5 rounded text-text-muted">src</span></td></tr>`).join('');
+    document.getElementById('table-talkers').innerHTML=html||'<tr><td colspan="5" class="text-text-muted py-4">sem dados</td></tr>';
+  }catch(e){}
+}
+loadTalkers();setInterval(loadTalkers,15000);
+</script>
+{{end}}
