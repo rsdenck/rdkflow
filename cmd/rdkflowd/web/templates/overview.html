@@ -94,6 +94,16 @@
 function initTimeseries(){var chart=echarts.init(document.getElementById('chart-timeseries'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'axis'},grid:{left:40,right:20,bottom:40,top:40},xAxis:{type:'category',boundaryGap:false,axisLine:{lineStyle:{color:'#27272d'}},axisLabel:{color:'#71717a',fontSize:11}},yAxis:{type:'value',axisLine:{lineStyle:{color:'#27272d'}},axisLabel:{color:'#71717a',fontSize:11}},series:[{name:'Bytes',type:'line',smooth:true,areaStyle:{},color:'#ff6a00',data:[]}]})}
 function initProto(){var chart=echarts.init(document.getElementById('chart-proto'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'item'},legend:{bottom:0,textStyle:{color:'#71717a',fontSize:11}},series:[{name:'Protocolos',type:'pie',radius:['40%','70%'],avoidLabelOverlap:false,label:{show:false},labelLine:{show:false},data:[{value:100,name:'Sem dados'}],color:['#ff6a00','#22c55e','#f59e0b','#ef4444']}]})}
 initTimeseries();initProto();initTalkersChart();
+async function loadProto(){
+  try{
+    const r=await fetch('/api/aggregate?limit=20',{credentials:'same-origin'}).then(r=>r.json());
+    const agg=r.aggregate??{};
+    const protos=agg.top_proto??[];
+    const chart=echarts.getInstanceByDom(document.getElementById('chart-proto'));
+    if(chart){chart.setOption({series:[{data:protos.map(x=>({value:x.bytes,name:x.key}))}]})}
+  }catch(e){}
+}
+loadProto();setInterval(loadProto,15000);
 async function loadKPIs(){
   try{
     const [s,t]=await Promise.all([fetch('/api/stats',{credentials:'same-origin'}).then(r=>r.json()),fetch('/api/timeseries?minutes=60',{credentials:'same-origin'}).then(r=>r.json())]);

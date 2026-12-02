@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.1.0] - 2026-12-02
+
+### Added
+- Overview dashboard: protocol pie chart with real data from /api/aggregate.
+- All 3 overview charts now display live backend data.
+
 ## [2.0.0] - 2026-12-02
 
 ### Added
