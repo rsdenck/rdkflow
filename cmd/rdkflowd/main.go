@@ -111,6 +111,7 @@ func pageData(r *http.Request, title string) map[string]any {
 		{"/alerts", "Alertas", "mdi:bell-outline", r.URL.Path == "/alerts", rbac.PermViewAlerts},
 		{"/explorer", "Data Explorer", "mdi:magnify", r.URL.Path == "/explorer", rbac.PermViewFlows},
 		{"/probes", "Probes", "mdi:ping", r.URL.Path == "/probes", rbac.PermViewProbes},
+		{"/bgp", "BGP", "mdi:transfer", r.URL.Path == "/bgp", rbac.PermViewBGP},
 		{"/users", "Usuários", "mdi:account-cog", r.URL.Path == "/users", rbac.PermAdmin},
 	}
 	filtered := []struct {
@@ -184,6 +185,7 @@ func main() {
 	mux.HandleFunc("/alerts", requireAuth(renderPage("alerts", "Alertas", rbac.PermViewAlerts)))
 	mux.HandleFunc("/explorer", requireAuth(renderPage("explorer", "Data Explorer", rbac.PermViewFlows)))
 	mux.HandleFunc("/probes", requireAuth(renderPage("probes", "Probes", rbac.PermViewProbes)))
+	mux.HandleFunc("/bgp", requireAuth(renderPage("bgp", "BGP", rbac.PermViewBGP)))
 	mux.HandleFunc("/users", requireAuth(requirePerm(rbac.PermAdmin)(renderPage("users", "Usuários", rbac.PermAdmin))))
 	mux.HandleFunc("/", requireAuth(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/overview", http.StatusFound) }))
 
@@ -194,6 +196,7 @@ func main() {
 	mux.HandleFunc("/partial/alerts", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "alerts", nil) }))
 	mux.HandleFunc("/partial/explorer", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "explorer", nil) }))
 	mux.HandleFunc("/partial/probes", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "probes", nil) }))
+	mux.HandleFunc("/partial/bgp", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "bgp", nil) }))
 
 	// Metrics / health / version
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
@@ -265,6 +268,24 @@ func main() {
 		writeJSON(w, map[string]any{"ok": true, "query": q, "groupBy": groupBy, "result": res})
 	}))
 	mux.HandleFunc("/api/users", requireAuth(requirePerm(rbac.PermAdmin)(usersHandler)))
+	mux.HandleFunc("/api/bgp/peers", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		url := os.Getenv("RDKBGP_STATS_URL")
+		if url == "" { url = "http://127.0.0.1:9504/api/bgp/peers" }
+		resp, err := http.Get(url)
+		if err != nil { writeJSON(w, map[string]any{"ok": false, "error": err.Error()}); return }
+		defer resp.Body.Close()
+		w.Header().Set("Content-Type", "application/json")
+		io.Copy(w, resp.Body)
+	}))
+	mux.HandleFunc("/api/bgp/stats", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		url := os.Getenv("RDKBGP_STATS_URL")
+		if url == "" { url = "http://127.0.0.1:9504/api/bgp/stats" }
+		resp, err := http.Get(url)
+		if err != nil { writeJSON(w, map[string]any{"ok": false, "error": err.Error()}); return }
+		defer resp.Body.Close()
+		w.Header().Set("Content-Type", "application/json")
+		io.Copy(w, resp.Body)
+	}))
 	mux.HandleFunc("/api/probe/{kind}", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		kind := r.PathValue("kind")
 		target := r.URL.Query().Get("target")

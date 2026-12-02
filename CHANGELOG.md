@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.9.0] - 2026-12-02
+
+### Added
+- rdkbgp (cmd/rdkbgp + internal/bgp): BGP peer management, TCP:179 connection loop, peer state machine (idle/connect/active/established), /api/bgp/peers, /api/bgp/peer, /api/bgp/stats.
+- rdkbgp systemd service + configs/rdkbgp.env (RDKBGP_PEERS env).
+- BGP page in frontend (peer table, stats, add peer).
+- Proxy /api/bgp/peers and /api/bgp/stats in rdkflowd (RDKBGP_STATS_URL).
+- /bgp route added to navigation (rbac.PermViewBGP).
+
 ## [0.8.0] - 2026-12-02
 
 ### Added

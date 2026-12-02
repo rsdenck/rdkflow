@@ -18,7 +18,7 @@ This document tracks implementation maturity against the Phase 2 specification (
 | rdkipfixd (collector) | In Progress | NFv5/NFv9/IPFIX/sFlow baseline, template TTL cache, exporter stats, multi-port UDP; needs full IE registry, enterprise/variable-length, full sFlow decode, J-Flow/NetStream |
 | rdksnmpd (SNMP) | Implemented | gosnmp + delta engine, 32/64-bit counters, rollover, bps/pps/util, IF-MIB discovery |
 | rdkpcapd (pcap) | Implemented | gopacket capture and flow metadata ingestion baseline |
-| rdkbgp | Planned | BGP intelligence/enrichment not implemented |
+| rdkbgp | Implemented | Peer management, TCP:179 connection loop, state machine, stats API |
 | rdkprobe | Implemented | ICMP, TCP, DNS, HTTP active probes with latency; proxy in rdkflowd |
 | rdkanalytics | In Progress | Basic top-N aggregation in store/API; no ClickHouse, no historical rollups |
 | rdkalert | Implemented | Alert engine baseline with rules, thresholds, duration, auto-resolution |

@@ -1,0 +1,63 @@
+{{define "bgp"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">BGP Intelligence</h2>
+      <p class="text-text-sec text-sm">Sessões BGP, peers, ASN e rotas via rdkBGP</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <input id="bgp-peer-ip" placeholder="peer IP" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-40">
+      <input id="bgp-local-asn" placeholder="local ASN" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-32">
+      <input id="bgp-peer-asn" placeholder="peer ASN" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-32">
+      <button onclick="addBgpPeer()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">Adicionar peer</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Estatísticas</h3>
+      <div id="bgp-stats" class="space-y-2">
+        <div class="text-text-muted text-sm">Carregando...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <h3 class="font-semibold text-text mb-4">Peers</h3>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">IP</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Local ASN</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Peer ASN</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Estado</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Prefixos</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Último erro</th>
+        </tr>
+      </thead>
+      <tbody id="table-bgp-peers"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadBgp(){
+  try{
+    const r=await fetch('/api/bgp/peers',{credentials:'same-origin'}).then(r=>r.json());
+    const s=r.stats??{};
+    document.getElementById('bgp-stats').innerHTML=`
+      <div class="p-2 rounded bg-[#1a1a1e]"><span class="text-text-muted text-xs font-mono">Peers</span><div class="text-xl font-bold">${s.peers||0}</div></div>
+      <div class="p-2 rounded bg-[#1a1a1e]"><span class="text-text-muted text-xs font-mono">Established</span><div class="text-xl font-bold text-success">${s.established||0}</div></div>
+    `;
+    const peers=r.peers??[];
+    document.getElementById('table-bgp-peers').innerHTML=peers.map(p=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono">${p.ip}</td><td class="font-mono">${p.local_asn}</td><td class="font-mono">${p.asn}</td><td><span class="text-xs border px-1.5 py-0.5 rounded ${p.state==='established'?'text-success border-[#22c55e]/30 bg-[#22c55e]/10':'text-warning border-[#f59e0b]/30 bg-[#f59e0b]/10'}">${p.state}</span></td><td class="font-mono">${p.prefixes}</td><td class="font-mono text-text-muted text-xs">${p.last_error||'-'}</td></tr>`).join('')||'<tr><td colspan="6" class="text-text-muted py-4">sem peers</td></tr>';
+  }catch(e){}
+}
+function addBgpPeer(){
+  const ip=document.getElementById('bgp-peer-ip').value;const la=document.getElementById('bgp-local-asn').value;const pa=document.getElementById('bgp-peer-asn').value;
+  if(!ip){alert('Informe IP do peer');return;}
+  fetch('/api/bgp/peer',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip:ip,local_asn:parseInt(la)||65000,peer_asn:parseInt(pa)||65000})}).then(()=>{loadBgp();});
+}
+loadBgp();setInterval(loadBgp,10000);
+</script>
+{{end}}
