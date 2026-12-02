@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.4.0] - 2026-12-02
+
+### Added
+- Alerts page: CSV export button.
+- Alerts CSV export uses time range selector.
+
 ## [3.3.0] - 2026-12-02
 
 ### Added

@@ -9,6 +9,9 @@
       <select id="timerangeAlerts" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
         <option value="60">1h</option><option value="360">6h</option><option value="1440">24h</option><option value="10080">7d</option>
       </select>
+      <button onclick="exportAlertsCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+        <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
+      </button>
       <button class="btn-accent px-3 py-1.5 text-xs rounded font-medium" hx-get="/api/alerts-active" hx-target="#alerts-active" hx-swap="innerHTML">
         <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
       </button>
@@ -70,6 +73,10 @@ async function loadAlerts(){
 }
 loadAlerts();setInterval(loadAlerts,15000);
 document.getElementById('timerangeAlerts').addEventListener('change',loadAlerts);
+function exportAlertsCSV(){
+  const m=document.getElementById('timerangeAlerts').value;
+  window.location.href='/api/alerts?format=csv&limit=500&minutes='+m;
+}
 async function ackAlert(id){
   await fetch('/api/alerts/'+id+'/ack',{method:'POST',credentials:'same-origin'});
   loadAlerts();
