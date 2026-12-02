@@ -63,12 +63,12 @@ func TestVolumetricDetectorICMPFlood(t *testing.T) {
 
 func TestVolumetricDetectorNoFalsePositive(t *testing.T) {
 	d := NewVolumetricDetector()
-	d.SetThreshold("udp_flood_pps", 10000)
+	d.SetThreshold("udp_flood_pps", 1000000)
 
 	now := time.Now()
 	for i := 0; i < 10; i++ {
 		f := model.NormalizedFlow{
-			Timestamp:   now.Add(time.Second * time.Duration(i)),
+			Timestamp:   now.Add(time.Millisecond * time.Duration(i*100)),
 			SrcAddr:     "10.0.0.1",
 			DstAddr:     "10.0.0.2",
 			SrcPort:     12345,

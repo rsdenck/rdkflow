@@ -1,13 +1,11 @@
-package proxy
+package config
 
 import (
 	"testing"
-
-	"rdkflow/internal/proxy/config"
 )
 
 func TestDefaultConfig(t *testing.T) {
-	cfg := config.DefaultConfig()
+	cfg := DefaultConfig()
 	if cfg.ListenAddr != ":8080" {
 		t.Fatalf("expected default listen addr :8080, got %s", cfg.ListenAddr)
 	}
