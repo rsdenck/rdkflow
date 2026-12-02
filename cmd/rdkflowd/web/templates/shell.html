@@ -1,48 +1,583 @@
 {{define "shell"}}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{if .Title}}{{.Title}} - {{end}}rdkFlow</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #09090b;
+  --surface: #0f0f12;
+  --surface-hover: #16161e;
+  --border: #1f1f23;
+  --border-hover: #27272d;
+  --text: #f4f4f5;
+  --text-sec: #a1a1aa;
+  --text-muted: #71717a;
+  --accent: #ff6a00;
+  --accent-hover: #e55a00;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  margin: 0;
+  overflow: hidden;
+}
+
+.font-display { font-family: "Space Grotesk", sans-serif; }
+.font-mono { font-family: "JetBrains Mono", monospace; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #09090b; }
+::-webkit-scrollbar-thumb { background: #27272d; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #373741; }
+
+/* Sidebar */
+#sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  transition: width 0.3s ease;
+  z-index: 50;
+}
+
+#sidebar.collapsed {
+  width: 72px;
+}
+
+#sidebar.collapsed .sidebar-label {
+  display: none;
+}
+
+#sidebar.collapsed .nav-item span,
+#sidebar.collapsed .nav-group-title {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  color: var(--text-sec);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.nav-item:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(255, 106, 0, 0.15), rgba(255, 106, 0, 0.05));
+  color: var(--accent);
+  border-right: 3px solid var(--accent);
+}
+
+.nav-item .iconify-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.nav-group {
+  margin-bottom: 24px;
+}
+
+.nav-group-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.nav-group-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 8px 0;
+}
+
+/* Topbar */
+.topbar {
+  height: 64px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(9, 9, 11, 0.8);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 40;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn-toggle-sidebar {
+  display: none;
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--text-sec);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-toggle-sidebar:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+@media (max-width: 1024px) {
+  .btn-toggle-sidebar { display: block; }
+}
+
+.topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.clock-display {
+  color: var(--text-muted);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-info-text {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.user-info-text strong {
+  color: var(--text);
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+
+.btn-logout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  color: var(--text-sec);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-logout:hover {
+  background: var(--surface-hover);
+  color: var(--danger);
+}
+
+/* Main content */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.page-title span {
+  color: var(--accent);
+}
+
+.page-subtitle {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.btn-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-refresh:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* KPI Cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.kpi-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 106, 0, 0.1);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Charts */
+.chart-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.chart-panel h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px 0;
+  color: var(--text);
+}
+
+.chart-container {
+  position: relative;
+  height: 300px;
+}
+
+/* Tables */
+.table-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 24px;
+}
+
+.table-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-panel th {
+  padding: 12px 16px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.table-panel td {
+  padding: 12px 16px;
+  color: var(--text);
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.table-panel tr:hover {
+  background: var(--surface-hover);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-badge.success {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--success);
+}
+
+.status-badge.warning {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--warning);
+}
+
+.status-badge.danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+
+.status-badge.info {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+</style>
+</head>
+<body class="antialiased selection:bg-accent selection:text-white">
 <div class="flex h-screen overflow-hidden">
   <!-- Sidebar -->
-  <aside id="sidebar" class="sidebar bg-[#0a0a0d] border-r border-[#1f1f23] z-20 transition-width duration-200 flex flex-col">
-    <div class="p-4 flex items-center gap-3 border-b border-[#1f1f23]">
-      <iconify-icon icon="mdi:chart-sankey" class="text-accent w-6 h-6"></iconify-icon>
-      <h1 class="font-display text-xl font-bold tracking-tight">rdk<span class="text-accent">flow</span></h1>
+  <aside id="sidebar" class="sidebar bg-[#0a0a0d] border-r border-[#1f1f23] z-50 transition-all duration-300 flex flex-col">
+    <div class="p-5 flex items-center gap-4 border-b border-[#1f1f23]">
+      <div class="p-2 rounded-lg bg-[#16161e]">
+        <iconify-icon icon="mdi:chart-sankey" class="text-accent w-5 h-5"></iconify-icon>
+      </div>
+      <div>
+        <h1 class="font-display text-lg font-bold tracking-tight leading-none">rdk<span class="text-accent">flow</span></h1>
+        <div class="text-[10px] text-text-muted mt-1 font-mono">Network Intelligence</div>
+      </div>
     </div>
-    <nav class="flex-1 overflow-y-auto p-2 space-y-1">
-      {{range .NavItems}}
-      <a href="{{.URL}}" class="flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg {{if .Active}}bg-[#1a1a1e] text-accent{{else}}text-text-sec hover:bg-[#131316] hover:text-text{{end}}">
-        {{if .Icon}}<iconify-icon icon="{{.Icon}}" class="w-5 h-5"></iconify-icon>{{end}}
-        <span class="sidebar-label whitespace-nowrap">{{.Label}}</span>
-      </a>
-      {{end}}
+
+    <nav class="flex-1 overflow-y-auto p-3">
+      <!-- Navigation Groups -->
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a href="/overview" class="nav-item {{if eq .ContentTemplate "overview"}}active{{end}}">
+          <iconify-icon icon="mdi:chart-sankey" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Visão Geral</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Traffic Intelligence</div>
+        <a href="/flows" class="nav-item {{if eq .ContentTemplate "flows"}}active{{end}}">
+          <iconify-icon icon="mdi:swap-horizontal" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Flows</span>
+        </a>
+        <a href="/conversations" class="nav-item {{if eq .ContentTemplate "conversations"}}active{{end}}">
+          <iconify-icon icon="mdi:exchange" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Conversations</span>
+        </a>
+        <a href="/applications" class="nav-item {{if eq .ContentTemplate "applications"}}active{{end}}">
+          <iconify-icon icon="mdi:application" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Applications</span>
+        </a>
+        <a href="/traficmatrix" class="nav-item {{if eq .ContentTemplate "trafficmatrix"}}active{{end}}">
+          <iconify-icon icon="mdi:chart-matrix" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Traffic Matrix</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Data Explorer</div>
+        <a href="/explorer" class="nav-item {{if eq .ContentTemplate "explorer"}}active{{end}}">
+          <iconify-icon icon="mdi:magnify" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Data Explorer</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Infrastructure</div>
+        <a href="/snmp" class="nav-item {{if eq .ContentTemplate "snmp"}}active{{end}}">
+          <iconify-icon icon="mdi:access-point-network" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">SNMP</span>
+        </a>
+        <a href="/devices" class="nav-item {{if eq .ContentTemplate "devices"}}active{{end}}">
+          <iconify-icon icon="mdi:router" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Devices</span>
+        </a>
+        <a href="/exporters" class="nav-item {{if eq .ContentTemplate "exporters"}}active{{end}}">
+          <iconify-icon icon="mdi:server-network" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Exporters</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Routing</div>
+        <a href="/bgp" class="nav-item {{if eq .ContentTemplate "bgp"}}active{{end}}">
+          <iconify-icon icon="mdi:transfer" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">BGP</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Monitoring</div>
+        <a href="/probes" class="nav-item {{if eq .ContentTemplate "probes"}}active{{end}}">
+          <iconify-icon icon="mdi:ping" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Probes</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Security Intelligence</div>
+        <a href="/ddos-overview" class="nav-item {{if eq .ContentTemplate "ddos-overview"}}active{{end}}">
+          <iconify-icon icon="mdi:shield-alert" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">DDoS Overview</span>
+        </a>
+        <a href="/ddos-live-detection" class="nav-item {{if eq .ContentTemplate "ddos-live-detection"}}active{{end}}">
+          <iconify-icon icon="mdi:heart-pulse" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Live Detection</span>
+        </a>
+        <a href="/ddos-active-incidents" class="nav-item {{if eq .ContentTemplate "ddos-active-incidents"}}active{{end}}">
+          <iconify-icon icon="mdi:alert-circle" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Active Incidents</span>
+        </a>
+        <a href="/ddos-attack-analysis" class="nav-item {{if eq .ContentTemplate "ddos-attack-analysis"}}active{{end}}">
+          <iconify-icon icon="mdi:chart-timeline-variant" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Attack Analysis</span>
+        </a>
+        <a href="/ddos-source-intelligence" class="nav-item {{if eq .ContentTemplate "ddos-source-intelligence"}}active{{end}}">
+          <iconify-icon icon="mdi:account-multiple" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Source Intelligence</span>
+        </a>
+        <a href="/ddos-target-analysis" class="nav-item {{if eq .ContentTemplate "ddos-target-analysis"}}active{{end}}">
+          <iconify-icon icon="mdi:target" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Target Analysis</span>
+        </a>
+        <a href="/ddos-traffic-anomalies" class="nav-item {{if eq .ContentTemplate "ddos-traffic-anomalies"}}active{{end}}">
+          <iconify-icon icon="mdi:chart-line" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Traffic Anomalies</span>
+        </a>
+        <a href="/ddos-mitigation-center" class="nav-item {{if eq .ContentTemplate "ddos-mitigation-center"}}active{{end}}">
+          <iconify-icon icon="mdi:shield-check" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Mitigation Center</span>
+        </a>
+        <a href="/ddos-detection-policies" class="nav-item {{if eq .ContentTemplate "ddos-detection-policies"}}active{{end}}">
+          <iconify-icon icon="mdi:cog" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Detection Policies</span>
+        </a>
+        <a href="/ddos-incident-history" class="nav-item {{if eq .ContentTemplate "ddos-incident-history"}}active{{end}}">
+          <iconify-icon icon="mdi:history" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Incident History</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Administration</div>
+        <a href="/users" class="nav-item {{if eq .ContentTemplate "users"}}active{{end}}">
+          <iconify-icon icon="mdi:account-cog" class="iconify-icon"></iconify-icon>
+          <span class="sidebar-label">Users</span>
+        </a>
+      </div>
     </nav>
-    <div class="p-3 border-t border-[#1f1f23]">
-      <a href="/logout" class="flex items-center gap-3 px-3 py-2.5 text-sm text-danger hover:bg-[#2a1111] rounded-lg">
+
+    <div class="p-4 border-t border-[#1f1f23]">
+      <button onclick="logout()" class="btn-logout">
         <iconify-icon icon="mdi:logout" class="w-5 h-5"></iconify-icon>
-        <span class="sidebar-label whitespace-nowrap">Sair</span>
-      </a>
+        <span class="sidebar-label">Logout</span>
+      </button>
     </div>
   </aside>
 
   <!-- Main -->
   <div class="flex flex-col w-0 flex-1 min-w-0 bg-[#09090b]">
     <!-- Topbar -->
-    <header class="h-16 border-b border-[#1f1f23] flex items-center justify-between px-6 bg-[#09090b]/80 backdrop-blur z-10">
-      <div class="flex items-center gap-4">
-        <button id="toggleSidebar" class="p-2 text-text-sec hover:text-text rounded hover:bg-[#131316] md:hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="toggleSidebar" class="btn-toggle-sidebar" aria-label="Toggle sidebar">
           <iconify-icon icon="mdi:menu" class="w-5 h-5"></iconify-icon>
         </button>
-        <div class="hidden md:flex items-center gap-1">
-          <iconify-icon icon="mdi:clock-outline" class="w-4 h-4 text-text-muted"></iconify-icon>
-          <span id="clock" class="font-mono text-xs text-text-muted"></span>
+        <div class="topbar-center">
+          <div class="clock-display" id="clock">--:--:--</div>
         </div>
       </div>
-      <div class="flex items-center gap-3">
-        <span class="hidden sm:inline font-mono text-xs text-text-muted">{{.User.Username}}</span>
-        <img class="w-8 h-8 rounded-full border border-[#1f1f23]" src="https://ui-avatars.com/api/?name={{.User.Username}}&background=ff6a00&color=09090b" alt="user">
+      <div class="topbar-right">
+        <div class="user-info">
+          <div class="user-info-text">
+            <span>{{.User.Username}}</span>
+          </div>
+          <img class="user-avatar" src="https://ui-avatars.com/api/?name={{.User.Username}}&background=ff6a00&color=09090b" alt="user">
+        </div>
+        <button class="btn-logout" onclick="logout()">
+          <iconify-icon icon="mdi:logout" class="w-4 h-4"></iconify-icon>
+          <span>Logout</span>
+        </button>
       </div>
     </header>
 
     <!-- Page content -->
-    <main id="main-content" class="flex-1 overflow-y-auto p-6">
+    <main id="main-content" class="main-content">
       {{if eq .ContentTemplate "overview"}}{{template "overview" .}}{{end}}
       {{if eq .ContentTemplate "flows"}}{{template "flows" .}}{{end}}
       {{if eq .ContentTemplate "snmp"}}{{template "snmp" .}}{{end}}
@@ -70,12 +605,20 @@
 </div>
 
 <script>
-document.getElementById('clock').textContent = new Date().toLocaleString('pt-BR');
-setInterval(()=>{document.getElementById('clock').textContent = new Date().toLocaleString('pt-BR')},1000);
-document.getElementById('toggleSidebar')?.addEventListener('click',()=>{
-  const s=document.getElementById('sidebar');
-  s.classList.toggle('sidebar-collapsed');
-  s.querySelectorAll('.sidebar-label').forEach(el=>el.hidden=s.classList.contains('sidebar-collapsed'));
+document.getElementById('clock').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}, 1000);
+
+document.getElementById('toggleSidebar')?.addEventListener('click', () => {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.classList.toggle('collapsed');
 });
+
+function logout() {
+  if (confirm('Tem certeza que deseja sair?')) {
+    window.location.href = '/logout';
+  }
+}
 </script>
 {{end}}
