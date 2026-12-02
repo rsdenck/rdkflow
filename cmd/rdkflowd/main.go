@@ -231,13 +231,12 @@ func main() {
 	mux.HandleFunc("/login", loginHandler)
 	mux.HandleFunc("/logout", func(w http.ResponseWriter, r *http.Request) { auth.ClearCookie(w); http.Redirect(w, r, "/login", http.StatusFound) })
 
-	// React SPA root - serve React app for client-side routing
-// All other routes (/overview, /flows, etc.) are registered above and take precedence
-mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "/opt/rdk/frontend/public/index.html")
-})
+	// Root - redirect to login
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/login", http.StatusFound)
+	})
 
-// Shell + pages
+	// Shell + pages
 	mux.HandleFunc("/overview", requireAuth(renderPage("overview", "Visão geral", rbac.PermViewDashboard)))
 	mux.HandleFunc("/flows", requireAuth(renderPage("flows", "Flows", rbac.PermViewFlows)))
 	mux.HandleFunc("/snmp", requireAuth(renderPage("snmp", "SNMP", rbac.PermViewSNMP)))
