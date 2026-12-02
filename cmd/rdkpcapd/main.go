@@ -32,7 +32,7 @@ func main() {
 	iface := os.Getenv("RDKPCAP_IFACE")
 	if iface == "" { iface = "ens256" }
 	endpoint := os.Getenv("RDKFLOW_ENDPOINT")
-	if endpoint == "" { endpoint = "http://127.0.0.1:9500/api/ingest/flows" }
+	if endpoint == "" { endpoint = "http://127.0.0.1:9292/api/ingest/flows" }
 	if strings.HasSuffix(endpoint, "/api/ingest/flow") { endpoint += "s" }
 	h, err := pcap.OpenLive(iface, 1600, true, pcap.BlockForever)
 	if err != nil { log.Fatal(err) }

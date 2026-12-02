@@ -185,7 +185,7 @@ func main() {
 		log.Fatalf("load templates: %v", err)
 	}
 
-	addr := ":9500"
+	addr := ":9292"
 	if v := os.Getenv("RDKFLOW_ADDR"); v != "" { addr = v }
 	if nurl := os.Getenv("RDK_NATS_URL"); nurl != "" {
 		var err error

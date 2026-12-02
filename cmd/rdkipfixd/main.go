@@ -70,7 +70,7 @@ func listenUDP(addr, endpoint string, c *collector.Collector) {
 }
 
 func main() {
-	endpoint := "http://127.0.0.1:9500/api/ingest/flow"
+	endpoint := "http://127.0.0.1:9292/api/ingest/flow"
 	if v := os.Getenv("RDKFLOW_ENDPOINT"); v != "" {
 		endpoint = v
 	}

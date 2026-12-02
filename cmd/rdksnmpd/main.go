@@ -50,7 +50,7 @@ func main() {
 	}
 	endpoint := os.Getenv("RDKFLOW_ENDPOINT")
 	if endpoint == "" {
-		endpoint = "http://127.0.0.1:9500/api/ingest/snmp"
+		endpoint = "http://127.0.0.1:9292/api/ingest/snmp"
 	}
 	interval := 30 * time.Second
 	if v := os.Getenv("RDKSNMP_INTERVAL"); v != "" {

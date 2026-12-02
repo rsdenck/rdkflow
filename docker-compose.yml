@@ -77,12 +77,40 @@ services:
 
   rdkbgp:
     build: .
+    command: /usr/local/bin/rdkbgp
     ports:
       - "9504:9504"
-    command: /usr/local/bin/rdkbgp
     environment:
       - RDKBGP_ADDR=:9504
       - RDKBGP_PEERS=${RDKBGP_PEERS:-}
     depends_on:
       - rdkflowd
     restart: unless-stopped
+
+  rdkproxy:
+    build: .
+    command: /usr/local/bin/rdkproxy -config /app/configs/rdkproxy.json -listen :8080
+    ports:
+      - "8080:8080"
+    environment:
+      - RDKPROXY_ADDR=:8080
+      - RDKPROXY_CONFIG=/app/configs/rdkproxy.json
+    depends_on:
+      - rdkflowd
+    restart: unless-stopped
+
+  rdkddos:
+    build: .
+    command: /usr/local/bin/rdkddos
+    ports:
+      - "9506:9506"
+    environment:
+      - RDKDDOS_ADDR=:9506
+      - RDKFLOW_ENDPOINT=http://rdkflowd:9500/api/ingest/flow
+    depends_on:
+      - rdkflowd
+    restart: unless-stopped
+
+volumes:
+  rdkflow-data:
+  rdkflow-logs:

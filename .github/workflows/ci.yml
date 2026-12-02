@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD Pipeline
 
 on:
   push:
@@ -25,11 +25,50 @@ jobs:
         run: go test ./...
       - name: Test with race detector
         run: go test -race ./...
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libpcap-dev snmp
       - name: Build all binaries
         run: |
-          go build -o /tmp/rdkflowd ./cmd/rdkflowd
-          go build -o /tmp/rdkipfixd ./cmd/rdkipfixd
-          go build -o /tmp/rdksnmpd ./cmd/rdksnmpd
-          go build -o /tmp/rdkpcapd ./cmd/rdkpcapd
-          go build -o /tmp/rdkprobe ./cmd/rdkprobe
-          go build -o /tmp/rdkbgp ./cmd/rdkbgp
+          go build -o bin/rdkflowd ./cmd/rdkflowd
+          go build -o bin/rdkipfixd ./cmd/rdkipfixd
+          go build -o bin/rdksnmpd ./cmd/rdksnmpd
+          go build -o bin/rdkpcapd ./cmd/rdkpcapd
+          go build -o bin/rdkprobe ./cmd/rdkprobe
+          go build -o bin/rdkbgp ./cmd/rdkbgp
+          go build -o bin/rdkproxy ./cmd/rdkproxy
+          go build -o bin/rdkddos ./cmd/rdkddos
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rdkflow-binaries
+          path: bin/
+
+  docker:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: rsdenck/rdkflow:latest
+
