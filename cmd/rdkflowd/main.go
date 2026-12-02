@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go"
+	"rdkflow/internal/alert"
 	"rdkflow/internal/auth"
 	"rdkflow/internal/model"
 	"rdkflow/internal/rdkldap"
@@ -22,6 +23,16 @@ import (
 var st = store.New()
 var nc *nats.Conn
 var chSink *storage.ClickHouseSink
+var ale = alert.New()
+
+func strconvIface(v any) string {
+	switch x := v.(type) {
+	case float64: return strconv.FormatFloat(x, 'f', 0, 64)
+	case int: return strconv.Itoa(x)
+	case int64: return strconv.FormatInt(x, 10)
+	default: return "0"
+	}
+}
 
 func publish(subject string, v any) {
 	if nc == nil { return }
@@ -64,7 +75,30 @@ func main() {
 	}
 	ldapCfg := rdkldap.ConfigFromEnv()
 	if ldapCfg.Enabled() { log.Printf("rdkldap enabled: %s", ldapCfg.URL) } else { log.Printf("rdkldap not configured; set RDK_LDAP_URL and RDK_LDAP_BASE_DN") }
+	ale.AddRule(alert.Rule{Name: "High bandwidth", Kind: "bandwidth", Field: "bps", Operator: "gt", Threshold: 100000000, For: 30 * time.Second, Severity: "critical"})
+	ale.AddRule(alert.Rule{Name: "Low snmp", Kind: "bandwidth", Field: "bps", Operator: "lt", Threshold: 1000, For: 60 * time.Second, Severity: "warning"})
+	ale.SetEmit(func(a alert.Alert) { log.Printf("ALERT EMIT %s %s value=%v", a.Severity, a.RuleName, a.Value) })
 	mux := http.NewServeMux()
+	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		stt := st.Stats()
+		w.Write([]byte("# HELP rdkflow_flows_total Total flows\n# TYPE rdkflow_flows_total counter\nrdkflow_flows_total " + strconvIface(stt["flows"]) + "\n"))
+		w.Write([]byte("# HELP rdkflow_snmp_total Total snmp metrics\n# TYPE rdkflow_snmp_total counter\nrdkflow_snmp_total " + strconvIface(stt["snmp"]) + "\n"))
+		w.Write([]byte("# HELP rdkflow_alerts_active Active alerts\n# TYPE rdkflow_alerts_active gauge\nrdkflow_alerts_active " + strconvIface(len(ale.Active())) + "\n"))
+	})
+	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "service": "rdkflowd", "ready": true}) })
+	mux.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "version": "0.4.0", "service": "rdkflowd"}) })
+	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
+	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))
+	mux.HandleFunc("/api/timeseries", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
+		writeJSON(w, map[string]any{"ok": true, "timeseries": st.TimeSeries(m)})
+	}))
+	mux.HandleFunc("/api/toptalkers", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
+		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
+		writeJSON(w, map[string]any{"ok": true, "toptalkers": st.TopTalkers(n, m)})
+	}))
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := auth.FromRequest(r); ok { http.Redirect(w, r, "/", http.StatusFound); return }
 		if r.Method == http.MethodGet {
@@ -131,7 +165,7 @@ func main() {
 		var f model.Flow
 		if err := json.NewDecoder(r.Body).Decode(&f); err != nil { http.Error(w, err.Error(), 400); return }
 		if f.Timestamp.IsZero() { f.Timestamp = time.Now().UTC() }
-		st.AddFlow(f); publish("rdk.flow", f); if chSink != nil { chSink.Add(f) }; writeJSON(w, map[string]any{"ok": true})
+		st.AddFlow(f); publish("rdk.flow", f); if chSink != nil { chSink.Add(f) }; ale.Evaluate("bps", float64(f.Bytes), f.SrcAddr); writeJSON(w, map[string]any{"ok": true})
 	}))
 	mux.HandleFunc("/api/ingest/flows", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost { http.Error(w, "method", 405); return }

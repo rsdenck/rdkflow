@@ -1,0 +1,161 @@
+package alert
+
+import (
+	"log"
+	"strconv"
+	"sync"
+	"time"
+
+	"rdkflow/internal/model"
+)
+
+type Rule struct {
+	ID        string        `json:"id"`
+	Name      string        `json:"name"`
+	Kind      string        `json:"kind"`
+	Field     string        `json:"field"`
+	Operator  string        `json:"operator"`
+	Threshold float64       `json:"threshold"`
+	For       time.Duration `json:"for"`
+	Severity  string        `json:"severity"`
+	Enabled   bool          `json:"enabled"`
+}
+
+type Alert struct {
+	ID        string     `json:"id"`
+	Timestamp time.Time  `json:"timestamp"`
+	RuleID    string     `json:"rule_id"`
+	RuleName  string     `json:"rule_name"`
+	Severity  string     `json:"severity"`
+	Message   string     `json:"message"`
+	Value     float64    `json:"value"`
+	Threshold float64    `json:"threshold"`
+	Source    string     `json:"source"`
+	Resolved  bool       `json:"resolved"`
+}
+
+type Engine struct {
+	mu     sync.Mutex
+	rules  map[string]Rule
+	active map[string]*Alert
+	state  map[string]alertState
+	emit   func(Alert)
+}
+
+type alertState struct {
+	since time.Time
+	value float64
+	count int
+}
+
+func New() *Engine {
+	return &Engine{rules: map[string]Rule{}, active: map[string]*Alert{}, state: map[string]alertState{}}
+}
+
+func (e *Engine) SetEmit(emit func(Alert)) { e.emit = emit }
+
+func (e *Engine) AddRule(r Rule) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if r.ID == "" {
+		r.ID = "rule-" + time.Now().UTC().Format("20060102150405")
+	}
+	if r.Severity == "" {
+		r.Severity = "warning"
+	}
+	r.Enabled = true
+	e.rules[r.ID] = r
+	log.Printf("alert rule added: %s (%s)", r.ID, r.Name)
+}
+
+func (e *Engine) Evaluate(metric string, value float64, source string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	now := time.Now().UTC()
+	for _, r := range e.rules {
+		if !r.Enabled {
+			continue
+		}
+		if r.Field != "" && r.Field != metric {
+			continue
+		}
+		if r.Kind == "bandwidth" && metric != "bytes_rate" && metric != "bps" {
+			continue
+		}
+		fire := false
+		switch r.Operator {
+		case "gt":
+			fire = value > r.Threshold
+		case "lt":
+			fire = value < r.Threshold
+		}
+		st, hav := e.state[r.ID]
+		if fire {
+			if !hav {
+				st = alertState{since: now, value: value, count: 1}
+			} else {
+				st.count++
+				st.value = value
+			}
+			if st.count >= 1 && now.Sub(st.since) >= r.For {
+				e.fire(r, st, source, now)
+			}
+			e.state[r.ID] = st
+		} else {
+			if hav {
+				delete(e.state, r.ID)
+				if a, ok := e.active[r.ID]; ok && !a.Resolved {
+					a.Resolved = true
+					a.Timestamp = now
+					a.Message = "resolved: " + a.Message
+					if e.emit != nil {
+						e.emit(*a)
+					}
+					delete(e.active, r.ID)
+				}
+			}
+		}
+	}
+}
+
+func (e *Engine) fire(r Rule, st alertState, source string, now time.Time) {
+	if a, ok := e.active[r.ID]; ok && !a.Resolved {
+		a.Value = st.value
+		a.Timestamp = now
+		if e.emit != nil {
+			e.emit(*a)
+		}
+		return
+	}
+	id := "alert-" + time.Now().UTC().Format("20060102150405.000000000")
+	a := Alert{ID: id, Timestamp: now, RuleID: r.ID, RuleName: r.Name, Severity: r.Severity,
+		Message: r.Name + " exceeded threshold (" + r.Operator + " " + strconv.FormatFloat(r.Threshold, 'f', 2, 64) + ")", Value: st.value, Threshold: r.Threshold, Source: source}
+	e.active[r.ID] = &a
+	log.Printf("ALERT %s: %s value=%v threshold=%v source=%s", r.Severity, r.Name, st.value, r.Threshold, source)
+	if e.emit != nil {
+		e.emit(a)
+	}
+}
+
+func (e *Engine) Active() []Alert {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make([]Alert, 0, len(e.active))
+	for _, a := range e.active {
+		cp := *a
+		out = append(out, cp)
+	}
+	return out
+}
+
+func (e *Engine) Rules() []Rule {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make([]Rule, 0, len(e.rules))
+	for _, r := range e.rules {
+		out = append(out, r)
+	}
+	return out
+}
+
+func init() { _ = model.Flow{} }

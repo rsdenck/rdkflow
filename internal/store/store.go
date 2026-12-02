@@ -3,6 +3,7 @@ package store
 import (
 	"sort"
 	"sync"
+	"time"
 	"rdkflow/internal/model"
 )
 
@@ -67,3 +68,69 @@ func (s *Store) Aggregate(n int) map[string]any {
 func itoa(i int) string { if i==0 { return "0" }; b:=[]byte{}; for i>0 { b=append([]byte{byte('0'+i%10)}, b...); i/=10 }; return string(b) }
 
 func (s *Store) Stats() map[string]any { s.mu.RLock(); defer s.mu.RUnlock(); a:=s.Aggregate(0); return map[string]any{"flows":len(s.flows),"snmp":len(s.snmp),"alerts":len(s.alerts),"total_bytes":a["total_bytes"],"total_packets":a["total_packets"]} }
+
+// TimeSeries returns bytes/packets per minute for the last N minutes.
+func (s *Store) TimeSeries(minutes int) map[string]any {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	buckets := map[string]*tsBucket{}
+	var order []string
+	for i := minutes - 1; i >= 0; i-- {
+		t := now.Add(-time.Duration(i) * time.Minute).Truncate(time.Minute)
+		key := t.Format("15:04")
+		buckets[key] = &tsBucket{ts: key, Bytes: 0, Packets: 0}
+		order = append(order, key)
+	}
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	for _, f := range s.flows {
+		if f.Timestamp.Before(cutoff) {
+			continue
+		}
+		key := f.Timestamp.UTC().Truncate(time.Minute).Format("15:04")
+		b, ok := buckets[key]
+		if !ok {
+			b = &tsBucket{ts: key, Bytes: 0, Packets: 0}
+			buckets[key] = b
+			order = append(order, key)
+		}
+		b.Bytes += f.Bytes
+		b.Packets += f.Packets
+	}
+	out := make([]tsBucket, 0, len(order))
+	for _, k := range order {
+		if b, ok := buckets[k]; ok {
+			out = append(out, *b)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ts < out[j].ts })
+	return map[string]any{"points": out, "window_minutes": minutes}
+}
+
+type tsBucket struct {
+	ts      string `json:"ts"`
+	Bytes   uint64 `json:"bytes"`
+	Packets uint64 `json:"packets"`
+}
+
+// TopTalkers returns top N sources/destinations over the last N minutes.
+func (s *Store) TopTalkers(n, minutes int) map[string]any {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	src, dst := map[string]*Agg{}, map[string]*Agg{}
+	var totalB uint64
+	for _, f := range s.flows {
+		if f.Timestamp.Before(cutoff) {
+			continue
+		}
+		totalB += f.Bytes
+		add := func(m map[string]*Agg, k string) {
+			if k == "" { k = "unknown" }
+			if _, ok := m[k]; !ok { m[k] = &Agg{Key: k} }
+			m[k].Bytes += f.Bytes; m[k].Packets += f.Packets; m[k].Flows++
+		}
+		add(src, f.SrcAddr)
+		add(dst, f.DstAddr)
+	}
+	return map[string]any{"window_minutes": minutes, "total_bytes": totalB, "top_src": topN(src, n), "top_dst": topN(dst, n)}
+}

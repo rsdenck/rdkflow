@@ -331,10 +331,11 @@ func (c *Collector) ParseSFlow(data []byte, exporter string) []model.Flow {
 		return nil
 	}
 	c.mu.Lock(); s := c.stats(exporter); s.Packets++; c.mu.Unlock()
-	// Baseline sFlow v5: extract agent IP and count samples; full sampled record decode is a next step.
+	// sFlow v5 datagram header
+	if len(data) < 24 { return nil }
 	agentType := binary.BigEndian.Uint32(data[4:8])
-	var agent string
 	off := 8
+	var agent string
 	if agentType == 1 && len(data) >= off+4 {
 		agent = net.IP(data[off : off+4]).String(); off += 4
 	} else if agentType == 2 && len(data) >= off+16 {
@@ -342,16 +343,94 @@ func (c *Collector) ParseSFlow(data []byte, exporter string) []model.Flow {
 	} else {
 		agent = exporter
 	}
-	if len(data) < off+12 { return nil }
-	numSamples := binary.BigEndian.Uint32(data[off+8 : off+12])
-	f := newFlow(exporter, "sflow-v5")
-	f.SrcAddr = agent
-	f.DstAddr = exporter
-	f.Bytes = uint64(len(data))
-	f.Packets = uint64(numSamples)
-	out := []model.Flow{f}
+	if len(data) < off+20 { return nil }
+	// sub_agent_id(4) sequence(4) uptime(4) samples_count(4)
+	off += 12
+	samplesCount := binary.BigEndian.Uint32(data[off : off+4])
+	off += 4
+	var out []model.Flow
+	for i := uint32(0); i < samplesCount && off+8 <= len(data); i++ {
+		sampleType := binary.BigEndian.Uint32(data[off : off+4])
+		sampleLen := binary.BigEndian.Uint32(data[off+4 : off+8])
+		off += 8
+		if sampleLen < 4 || off+int(sampleLen) > len(data) { break }
+		body := data[off : off+int(sampleLen)]
+		if sampleType == 1 { // FLOW_SAMPLE
+			if len(body) < 32 { off += int(sampleLen); continue }
+			// sequence(4) source_id_type(4) source_id_value(4) sampling_rate(4) sample_pool(4) drops(4) input(4) output(4) flow_records_count(4)
+			flowRecords := binary.BigEndian.Uint32(body[28:32])
+			recOff := 32
+			for j := uint32(0); j < flowRecords && recOff+8 <= len(body); j++ {
+				recType := binary.BigEndian.Uint32(body[recOff : recOff+4])
+				recLen := binary.BigEndian.Uint32(body[recOff+4 : recOff+8])
+				recOff += 8
+				if recLen < 4 || recOff+int(recLen) > len(body) { break }
+				recBody := body[recOff : recOff+int(recLen)]
+				recOff += int(recLen)
+				f := newFlow(exporter, "sflow-v5")
+				f.SrcAddr = agent
+				f.DstAddr = exporter
+				f.Packets = 1
+				if recType == 2 { // IPV4 flow record
+					if len(recBody) >= 36 {
+						// ip_version(1) header_length(1) tos(1) length(2) fragment(1) ttl(1) proto(1) src_ip(4) dst_ip(4) src_port(2) dst_port(2) tcp_flags(1) ip_size(4) router_ip(4)
+						f.Proto = recBody[6]
+						f.SrcAddr = net.IP(recBody[8:12]).String()
+						f.DstAddr = net.IP(recBody[12:16]).String()
+						f.SrcPort = binary.BigEndian.Uint16(recBody[16:18])
+						f.DstPort = binary.BigEndian.Uint16(recBody[18:20])
+						f.TCPFlags = recBody[20]
+						f.Bytes = uint64(binary.BigEndian.Uint32(recBody[24:28]))
+					}
+				} else if recType == 1 { // ETHERNET
+					f.Proto = 0
+				}
+				if f.SrcAddr != "" || f.DstAddr != "" {
+					out = append(out, f)
+				}
+			}
+		} else if sampleType == 2 { // COUNTERS_SAMPLE
+			// basic counter sample: just mark
+			f := newFlow(exporter, "sflow-v5-counter")
+			f.SrcAddr = agent
+			f.DstAddr = exporter
+			f.Bytes = uint64(len(body))
+			out = append(out, f)
+		}
+		off += int(sampleLen)
+	}
 	c.mu.Lock(); c.stats(exporter).SFlow += uint64(len(out)); c.stats(exporter).Flows += uint64(len(out)); c.mu.Unlock()
 	return out
+}
+
+func (c *Collector) ParseJFlow(data []byte, exporter string) []model.Flow {
+	// Juniper J-Flow is NetFlow v5/v9 encapsulated; attempt v5 then v9.
+	if flows := c.ParseNetFlowV5(data, exporter); len(flows) > 0 {
+		for i := range flows { flows[i].Protocol = "jflow-v5" }
+		return flows
+	}
+	if flows := c.ParseNetFlowV9(data, exporter); len(flows) > 0 {
+		for i := range flows { flows[i].Protocol = "jflow-v9" }
+		return flows
+	}
+	return nil
+}
+
+func (c *Collector) ParseNetStream(data []byte, exporter string) []model.Flow {
+	// Huawei NetStream: NetStream v5/v9/IPFIX; try v5 then v9 then IPFIX.
+	if flows := c.ParseNetFlowV5(data, exporter); len(flows) > 0 {
+		for i := range flows { flows[i].Protocol = "netstream-v5" }
+		return flows
+	}
+	if flows := c.ParseNetFlowV9(data, exporter); len(flows) > 0 {
+		for i := range flows { flows[i].Protocol = "netstream-v9" }
+		return flows
+	}
+	if flows := c.ParseIPFIX(data, exporter); len(flows) > 0 {
+		for i := range flows { flows[i].Protocol = "netstream-ipfix" }
+		return flows
+	}
+	return nil
 }
 
 func applyField(f *model.Flow, t uint16, vb []byte) {

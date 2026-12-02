@@ -85,3 +85,46 @@ func (s *ClickHouseSink) Flush() {
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 { log.Printf("clickhouse flush status: %s", resp.Status) }
 }
+
+// EnsureSchema creates the flows table if it does not exist.
+func (s *ClickHouseSink) EnsureSchema() error {
+	ddl := fmt.Sprintf(`
+CREATE TABLE IF NOT EXISTS %s (
+    timestamp DateTime64(3),
+    src_addr String,
+    dst_addr String,
+    src_port UInt16,
+    dst_port UInt16,
+    proto UInt8,
+    bytes UInt64,
+    packets UInt64,
+    exporter String,
+    protocol String,
+    next_hop String,
+    input_if UInt32,
+    output_if UInt32,
+    tcp_flags UInt8,
+    tos UInt8,
+    src_as UInt32,
+    dst_as UInt32
+) ENGINE = MergeTree()
+PARTITION BY toYYYYMM(timestamp)
+ORDER BY (timestamp, exporter, src_addr, dst_addr)
+TTL timestamp + toIntervalDay(30)
+SETTINGS index_granularity = 8192`, s.table)
+	endpoint := s.baseURL + "/?query=" + url.QueryEscape(ddl)
+	req, err := http.NewRequest("POST", endpoint, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("schema status: %s", resp.Status)
+	}
+	log.Printf("clickhouse schema ensured: %s", s.table)
+	return nil
+}
