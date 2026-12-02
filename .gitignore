@@ -2,3 +2,7 @@
 /*.log
 *.out
 .env
+configs/*.env
+!configs/.env.example
+/build/
+/vendor/

@@ -5,6 +5,11 @@
       <h2 class="font-display text-xl font-bold">Data Explorer</h2>
       <p class="text-text-sec text-sm">Consultas filtradas e agrupadas sobre fluxos</p>
     </div>
+    <div class="flex items-center gap-2">
+      <button onclick="exportExplorerCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+        <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
+      </button>
+    </div>
   </div>
 
   <div class="card p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -19,7 +24,7 @@
       </select>
     </div>
     <div class="md:col-span-2 flex items-end gap-2">
-      <button class="btn-accent w-full py-1.5 rounded font-medium text-xs" hx-get="/api/explore" hx-include="#q,#groupBy,#limit,#minutes" hx-target="#result-explore">Explorar</button>
+      <button class="btn-accent w-full py-1.5 rounded font-medium text-xs" onclick="loadExplore()">Explorar</button>
     </div>
     <div class="md:col-span-2 flex items-end gap-2">
       <select id="limit" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select>
@@ -30,7 +35,77 @@
   </div>
 
   <div class="card p-4" id="result-explore">
-    <div class="text-text-muted text-sm">Resultado da consulta aparecerá aqui.</div>
+    <div class="flex justify-between items-start">
+      <div>
+        <h3 class="font-semibold text-text mb-2">Resultado</h3>
+        <p id="explore-summary" class="text-text-muted text-sm">Resultado da consulta aparecerá aqui.</p>
+      </div>
+    </div>
+    <div class="overflow-x-auto mt-3">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-[#1f1f23]">
+            <th class="text-left pb-2 text-text-muted font-mono">Grupo</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Pacotes</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
+          </tr>
+        </thead>
+        <tbody id="table-explore"></tbody>
+      </table>
+    </div>
+    <div id="pagination-explore" class="flex items-center justify-center gap-1 text-xs mt-2"></div>
   </div>
 </div>
+
+<script>
+let explorePage = 1;
+let exploreLimit = 20;
+let exploreOffset = 0;
+let exploreQ = '';
+let exploreGroupBy = 'src_addr';
+let exploreMinutes = 60;
+
+async function loadExplore(){
+  const q=document.getElementById('q').value;
+  const groupBy=document.getElementById('groupBy').value;
+  const limit=document.getElementById('limit').value;
+  const minutes=document.getElementById('minutes').value;
+  exploreQ=q; exploreGroupBy=groupBy; exploreLimit=parseInt(limit); exploreMinutes=parseInt(minutes);
+  const off=(explorePage-1)*exploreLimit;
+  exploreOffset=off;
+  const params=new URLSearchParams({q, groupBy, limit, minutes, offset:off});
+  try{
+    const r=await fetch('/api/explore?'+params,{credentials:'same-origin'}).then(r=>r.json());
+    const res=r.result??{};
+    const groups=res.groups??[];
+    const total=res.total??0;
+    document.getElementById('explore-summary').textContent=`${groups.length} grupo(s) de ${total} total (janela ${minutes}min)`;
+    const html=groups.map(g=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${g.Key}</td><td class="font-mono">${g.Bytes}</td><td class="font-mono">${g.Packets}</td><td class="font-mono">${g.Flows}</td></tr>`).join('');
+    document.getElementById('table-explore').innerHTML=html||'<tr><td colspan="4" class="text-text-muted py-4">sem dados</td></tr>';
+    renderPaginationExplore(total);
+  }catch(e){document.getElementById('explore-summary').textContent='Erro ao carregar';}
+}
+function renderPaginationExplore(total){
+  const pages=Math.ceil(total/exploreLimit)||1;
+  const btn=(p,label,disabled)=>`<button onclick="loadExplore()" class="px-2.5 py-1 rounded border border-[#27272d] bg-[#09090b] text-text ${disabled?'opacity-50 cursor-not-allowed':''} hover:${disabled?'':'bg-[#1a1a1e]'}">${label}</button>`;
+  let html=btn(Math.max(1,explorePage-1),'<<',explorePage<=1);
+  for(let p=Math.max(1,explorePage-2);p<=Math.min(pages,explorePage+2);p++){html+=`<button onclick="setPage(${p})" class="px-2.5 py-1 rounded border ${p===explorePage?'border-accent text-accent bg-[#1a1a1e]':'border-[#27272d] bg-[#09090b]'}">${p}</button>`}
+  html+=btn(Math.min(pages,explorePage+1),'>>',explorePage>=pages);
+  document.getElementById('pagination-explore').innerHTML=html;
+}
+function setPage(p){explorePage=p;loadExplore();}
+function exportExplorerCSV(){
+  const q=document.getElementById('q').value;
+  const groupBy=document.getElementById('groupBy').value;
+  const limit=document.getElementById('limit').value;
+  const minutes=document.getElementById('minutes').value;
+  window.location.href='/api/explore?format=csv&q='+encodeURIComponent(q)+'&groupBy='+groupBy+'&limit='+limit+'&minutes='+minutes;
+}
+document.getElementById('q').addEventListener('change',()=>{explorePage=1;loadExplore();});
+document.getElementById('groupBy').addEventListener('change',()=>{explorePage=1;loadExplore();});
+document.getElementById('limit').addEventListener('change',()=>{explorePage=1;loadExplore();});
+document.getElementById('minutes').addEventListener('change',()=>{explorePage=1;loadExplore();});
+loadExplore();
+</script>
 {{end}}
