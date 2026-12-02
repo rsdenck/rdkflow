@@ -299,6 +299,20 @@ func main() {
 	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
 	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))
 	mux.HandleFunc("/api/ddos/detections", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "detections": ddosEng.List()}) }))
+	mux.HandleFunc("/api/backup", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet { http.Error(w, "method", 405); return }
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-backup.json")
+		backup := map[string]any{
+			"exported_at": time.Now().UTC().Format(time.RFC3339),
+			"flows":       st.Flows(100000, 0),
+			"snmp":        st.SNMP(100000),
+			"alerts":      st.Alerts(100000),
+			"probes":      st.Probes(100000),
+			"stats":       st.Stats(),
+		}
+		json.NewEncoder(w).Encode(backup)
+	}))
 	mux.HandleFunc("/api/timeseries", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
 		writeJSON(w, map[string]any{"ok": true, "timeseries": st.TimeSeries(m)})

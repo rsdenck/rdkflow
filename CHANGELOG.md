@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.3.0] - 2026-12-02
+
+### Added
+- /api/backup endpoint: full state export (flows, snmp, alerts, probes, stats) as JSON for backup/restore.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added
