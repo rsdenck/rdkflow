@@ -18,7 +18,10 @@ import (
 	"rdkflow/internal/alert"
 	"rdkflow/internal/auth"
 	"rdkflow/internal/ddos"
+	ddosengine "rdkflow/internal/ddos/engine"
+	"rdkflow/internal/ddos/telemetry"
 	"rdkflow/internal/model"
+	"rdkflow/internal/ddos/detection"
 	"rdkflow/internal/rbac"
 	"rdkflow/internal/rdkldap"
 	"rdkflow/internal/storage"
@@ -34,6 +37,7 @@ var (
 	chSink  *storage.ClickHouseSink
 	ale     = alert.New()
 	ddosEng = ddos.New()
+	ddosV1  = ddosengine.New()
 	tpl     *template.Template
 	rbacMgr = rbac.New()
 )
@@ -133,6 +137,16 @@ func pageData(r *http.Request, title string) map[string]any {
 		{"/exporters", "Exporters", "mdi:server-network", r.URL.Path == "/exporters", rbac.PermViewSNMP},
 		{"/devices", "Devices", "mdi:router", r.URL.Path == "/devices", rbac.PermViewSNMP},
 		{"/trafficmatrix", "Traffic Matrix", "mdi:chart-matrix", r.URL.Path == "/trafficmatrix", rbac.PermViewFlows},
+		{"/ddos-overview", "DDoS Overview", "mdi:shield-alert", r.URL.Path == "/ddos-overview", rbac.PermViewDDoS},
+		{"/ddos-live-detection", "Live Detection", "mdi:heart-pulse", r.URL.Path == "/ddos-live-detection", rbac.PermViewDDoS},
+		{"/ddos-active-incidents", "Active Incidents", "mdi:alert-circle", r.URL.Path == "/ddos-active-incidents", rbac.PermViewDDoS},
+		{"/ddos-attack-analysis", "Attack Analysis", "mdi:chart-timeline-variant", r.URL.Path == "/ddos-attack-analysis", rbac.PermViewDDoS},
+		{"/ddos-source-intelligence", "Source Intelligence", "mdi:account-multiple", r.URL.Path == "/ddos-source-intelligence", rbac.PermViewDDoS},
+		{"/ddos-target-analysis", "Target Analysis", "mdi:target", r.URL.Path == "/ddos-target-analysis", rbac.PermViewDDoS},
+		{"/ddos-traffic-anomalies", "Traffic Anomalies", "mdi:chart-line", r.URL.Path == "/ddos-traffic-anomalies", rbac.PermViewDDoS},
+		{"/ddos-mitigation-center", "Mitigation Center", "mdi:shield-check", r.URL.Path == "/ddos-mitigation-center", rbac.PermViewDDoS},
+		{"/ddos-detection-policies", "Detection Policies", "mdi:cog", r.URL.Path == "/ddos-detection-policies", rbac.PermViewDDoS},
+		{"/ddos-incident-history", "Incident History", "mdi:history", r.URL.Path == "/ddos-incident-history", rbac.PermViewDDoS},
 		{"/users", "Usuários", "mdi:account-cog", r.URL.Path == "/users", rbac.PermAdmin},
 	}
 	filtered := []struct {
@@ -208,6 +222,9 @@ func main() {
 		log.Printf("alert SMTP enabled: %s", smtpHost)
 	}
 
+	ddosV1.Start()
+	log.Printf("ddos engine started")
+
 	mux := http.NewServeMux()
 
 	// Auth
@@ -227,6 +244,16 @@ func main() {
 	mux.HandleFunc("/exporters", requireAuth(renderPage("exporters", "Exporters", rbac.PermViewSNMP)))
 	mux.HandleFunc("/devices", requireAuth(renderPage("devices", "Devices", rbac.PermViewSNMP)))
 	mux.HandleFunc("/trafficmatrix", requireAuth(renderPage("trafficmatrix", "Traffic Matrix", rbac.PermViewFlows)))
+	mux.HandleFunc("/ddos-overview", requireAuth(renderPage("ddos-overview", "DDoS Overview", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-live-detection", requireAuth(renderPage("ddos-live-detection", "Live Detection", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-active-incidents", requireAuth(renderPage("ddos-active-incidents", "Active Incidents", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-attack-analysis", requireAuth(renderPage("ddos-attack-analysis", "Attack Analysis", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-source-intelligence", requireAuth(renderPage("ddos-source-intelligence", "Source Intelligence", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-target-analysis", requireAuth(renderPage("ddos-target-analysis", "Target Analysis", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-traffic-anomalies", requireAuth(renderPage("ddos-traffic-anomalies", "Traffic Anomalies", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-mitigation-center", requireAuth(renderPage("ddos-mitigation-center", "Mitigation Center", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-detection-policies", requireAuth(renderPage("ddos-detection-policies", "Detection Policies", rbac.PermViewAlerts)))
+	mux.HandleFunc("/ddos-incident-history", requireAuth(renderPage("ddos-incident-history", "Incident History", rbac.PermViewAlerts)))
 	mux.HandleFunc("/users", requireAuth(requirePerm(rbac.PermAdmin)(renderPage("users", "Usuários", rbac.PermAdmin))))
 	mux.HandleFunc("/", requireAuth(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/overview", http.StatusFound) }))
 
@@ -243,6 +270,16 @@ func main() {
 	mux.HandleFunc("/partial/exporters", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "exporters", nil) }))
 	mux.HandleFunc("/partial/devices", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "devices", nil) }))
 	mux.HandleFunc("/partial/trafficmatrix", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "trafficmatrix", nil) }))
+	mux.HandleFunc("/partial/ddos-overview", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-overview", nil) }))
+	mux.HandleFunc("/partial/ddos-live-detection", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-live-detection", nil) }))
+	mux.HandleFunc("/partial/ddos-active-incidents", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-active-incidents", nil) }))
+	mux.HandleFunc("/partial/ddos-attack-analysis", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-attack-analysis", nil) }))
+	mux.HandleFunc("/partial/ddos-source-intelligence", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-source-intelligence", nil) }))
+	mux.HandleFunc("/partial/ddos-target-analysis", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-target-analysis", nil) }))
+	mux.HandleFunc("/partial/ddos-traffic-anomalies", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-traffic-anomalies", nil) }))
+	mux.HandleFunc("/partial/ddos-mitigation-center", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-mitigation-center", nil) }))
+	mux.HandleFunc("/partial/ddos-detection-policies", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-detection-policies", nil) }))
+	mux.HandleFunc("/partial/ddos-incident-history", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "ddos-incident-history", nil) }))
 
 	// Metrics / health / version
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
@@ -369,6 +406,23 @@ func main() {
 	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
 	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))
 	mux.HandleFunc("/api/ddos/detections", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "detections": ddosEng.List()}) }))
+	mux.HandleFunc("/api/v1/ddos/status", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]any{"ok": true, "running": ddosV1.IsRunning(), "stats": ddosV1.Stats(), "metrics": ddosTelemetry()})
+	}))
+	mux.HandleFunc("/api/v1/ddos/overview", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		incs := ddosV1.Incidents()
+		var active []model.Incident
+		for _, inc := range incs {
+			if !inc.Resolved { active = append(active, inc) }
+		}
+		writeJSON(w, map[string]any{"ok": true, "running": ddosV1.IsRunning(), "active_incidents": len(active), "total_detections": len(ddosV1.Detections()), "incidents": active, "recent_detections": recentDetections(ddosV1.Detections(), 10)})
+	}))
+	mux.HandleFunc("/api/v1/ddos/detections", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]any{"ok": true, "detections": ddosV1.Detections()})
+	}))
+	mux.HandleFunc("/api/v1/ddos/incidents", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]any{"ok": true, "incidents": ddosV1.Incidents()})
+	}))
 	mux.HandleFunc("/api/backup", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet { http.Error(w, "method", 405); return }
 		w.Header().Set("Content-Type", "application/json")
@@ -647,4 +701,15 @@ func userHandler(w http.ResponseWriter, r *http.Request) {
 func ioCopy(w http.ResponseWriter, body io.ReadCloser) {
 	defer body.Close()
 	_, _ = io.Copy(w, body)
+}
+
+func ddosTelemetry() map[string]any {
+	return telemetry.Snapshot()
+}
+
+func recentDetections(dets []detection.Detection, n int) []detection.Detection {
+	if len(dets) <= n {
+		return dets
+	}
+	return dets[len(dets)-n:]
 }

@@ -1,0 +1,57 @@
+{{define "ddos-detection-policies"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Detection Policies</h2>
+      <p class="text-text-sec text-sm">Políticas de detecção DDoS configuradas</p>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Nome</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Tipo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Campo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Operador</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Limiar</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Severidade</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Estado</th>
+        </tr>
+      </thead>
+      <tbody id="ddos-policies-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadDDoSPolicies() {
+  try {
+    const policies = [
+      { name: 'UDP Flood', type: 'volumetric', field: 'pps', operator: 'gt', threshold: 5000, severity: 'critical', enabled: true },
+      { name: 'ICMP Flood', type: 'volumetric', field: 'pps', operator: 'gt', threshold: 2000, severity: 'medium', enabled: true },
+      { name: 'TCP SYN Flood', type: 'protocol', field: 'syn_pps', operator: 'gt', threshold: 2000, severity: 'high', enabled: true },
+      { name: 'Amplification', type: 'amplification', field: 'ratio', operator: 'gt', threshold: 10, severity: 'high', enabled: true },
+      { name: 'Behavioral Anomaly', type: 'behavioral', field: 'z_score', operator: 'gt', threshold: 3, severity: 'medium', enabled: true },
+    ];
+
+    document.getElementById('ddos-policies-table').innerHTML = policies.map(p => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${p.name}</td>
+        <td class="font-mono">${p.type}</td>
+        <td class="font-mono">${p.field}</td>
+        <td class="font-mono">${p.operator}</td>
+        <td class="font-mono">${p.threshold}</td>
+        <td class="font-mono">${p.severity}</td>
+        <td class="font-mono">${p.enabled ? 'ativo' : 'inativo'}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    console.error('Erro ao carregar políticas:', e);
+  }
+}
+
+loadDDoSPolicies();
+</script>
+{{end}}

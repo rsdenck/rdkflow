@@ -1,0 +1,176 @@
+{{define "ddos-overview"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">DDoS Overview</h2>
+      <p class="text-text-sec text-sm">Inteligência de tráfego e detecção de ataques DDoS</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="ddos-timerange" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1 hora</option><option value="360">6 horas</option><option value="1440">24 horas</option><option value="10080">7 dias</option>
+      </select>
+      <button class="btn-accent px-3 py-1.5 rounded font-medium text-xs" onclick="loadDDoSOverview()">
+        <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">Incidentes ativos</p>
+          <p class="text-2xl font-bold text-warning" id="ddos-active-incidents">-</p>
+        </div>
+        <div class="p-2 bg-[#2a1111] rounded"><iconify-icon icon="mdi:alert-circle" class="w-5 h-5 text-warning"></iconify-icon></div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">Detecções totais</p>
+          <p class="text-2xl font-bold text-accent" id="ddos-total-detections">-</p>
+        </div>
+        <div class="p-2 bg-[#1a1a1e] rounded"><iconify-icon icon="mdi:chart-line" class="w-5 h-5 text-accent"></iconify-icon></div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">Eventos processados</p>
+          <p class="text-2xl font-bold text-accent" id="ddos-events-processed">-</p>
+        </div>
+        <div class="p-2 bg-[#1a1a1e] rounded"><iconify-icon icon="mdi:counter" class="w-5 h-5 text-accent"></iconify-icon></div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-text-muted text-xs font-mono">Motor de detecção</p>
+          <p class="text-2xl font-bold text-success" id="ddos-engine-status">-</p>
+        </div>
+        <div class="p-2 bg-[#1a1a1e] rounded"><iconify-icon icon="mdi:shield-check" class="w-5 h-5 text-success"></iconify-icon></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Detecções por tipo</h3>
+      <div id="ddos-chart-types" class="chart"></div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Detecções por severidade</h3>
+      <div id="ddos-chart-severity" class="chart"></div>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <h3 class="font-semibold text-text mb-4">Detecções recentes</h3>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Hora</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Tipo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Severidade</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Alvo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Origem</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Pacotes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">PPS</th>
+        </tr>
+      </thead>
+      <tbody id="ddos-table-detections"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+let ddosTypesChart, ddosSeverityChart;
+
+function initDDoSCharts() {
+  ddosTypesChart = echarts.init(document.getElementById('ddos-chart-types'));
+  ddosTypesChart.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'item' },
+    legend: { bottom: 0, textStyle: { color: '#71717a', fontSize: 11 } },
+    series: [{
+      name: 'Detecções por tipo',
+      type: 'pie',
+      radius: ['40%', '70%'],
+      avoidLabelOverlap: false,
+      label: { show: false },
+      labelLine: { show: false },
+      data: [{ value: 100, name: 'Sem dados' }],
+      color: ['#ff6a00', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6']
+    }]
+  });
+
+  ddosSeverityChart = echarts.init(document.getElementById('ddos-chart-severity'));
+  ddosSeverityChart.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: 30, right: 20, bottom: 80, top: 40 },
+    xAxis: { type: 'category', axisLabel: { color: '#71717a', fontSize: 11 }, axisLine: { lineStyle: { color: '#27272d' } } },
+    yAxis: { type: 'value', axisLabel: { color: '#71717a', fontSize: 11 }, axisLine: { lineStyle: { color: '#27272d' } } },
+    series: [{
+      name: 'Detecções',
+      type: 'bar',
+      itemStyle: { color: '#ff6a00' },
+      data: []
+    }]
+  });
+}
+
+initDDoSCharts();
+
+async function loadDDoSOverview() {
+  const m = document.getElementById('ddos-timerange').value;
+  try {
+    const r = await fetch('/api/v1/ddos/overview', { credentials: 'same-origin' }).then(r => r.json());
+    
+    document.getElementById('ddos-active-incidents').textContent = r.active_incidents ?? 0;
+    document.getElementById('ddos-total-detections').textContent = r.total_detections ?? 0;
+    document.getElementById('ddos-events-processed').textContent = r.metrics?.events_processed_total ?? 0;
+    document.getElementById('ddos-engine-status').textContent = r.running ? 'Ativo' : 'Inativo';
+    document.getElementById('ddos-engine-status').className = r.running ? 'text-2xl font-bold text-success' : 'text-2xl font-bold text-danger';
+
+    const types = r.type_distribution ?? {};
+    const severities = r.severity_distribution ?? {};
+
+    if (ddosTypesChart) {
+      ddosTypesChart.setOption({
+        series: [{
+          data: Object.entries(types).map(([k, v]) => ({ value: v, name: k }))
+        }]
+      });
+    }
+
+    if (ddosSeverityChart) {
+      ddosSeverityChart.setOption({
+        xAxis: { data: Object.keys(severities) },
+        series: [{ data: Object.values(severities) }]
+      });
+    }
+
+    const recent = r.recent_detections ?? [];
+    document.getElementById('ddos-table-detections').innerHTML = recent.map(d => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${d.timestamp}</td>
+        <td class="font-mono">${d.type}</td>
+        <td class="font-mono ${d.severity === 'critical' ? 'text-danger' : d.severity === 'high' ? 'text-warning' : 'text-accent'}">${d.severity}</td>
+        <td class="font-mono">${d.target}</td>
+        <td class="font-mono">${d.source || '-'}</td>
+        <td class="font-mono">${d.packets}</td>
+        <td class="font-mono">${d.pps?.toFixed(0) || '-'}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="7" class="text-text-muted py-4">sem detecções</td></tr>';
+  } catch (e) {
+    console.error('Erro ao carregar DDoS overview:', e);
+  }
+}
+
+loadDDoSOverview();
+setInterval(loadDDoSOverview, 15000);
+</script>
+{{end}}

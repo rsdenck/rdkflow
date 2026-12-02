@@ -1,0 +1,64 @@
+{{define "ddos-active-incidents"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Active Incidents</h2>
+      <p class="text-text-sec text-sm">Incidentes de DDoS ativos e em investigação</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button class="btn-accent px-3 py-1.5 rounded font-medium text-xs" onclick="loadDDoSIncidents()">
+        <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
+      </button>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">ID</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Tipo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Severidade</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Confiança</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Alvo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Início</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Duração</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Status</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Ação</th>
+        </tr>
+      </thead>
+      <tbody id="ddos-incidents-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+async function loadDDoSIncidents() {
+  try {
+    const r = await fetch('/api/v1/ddos/incidents', { credentials: 'same-origin' }).then(r => r.json());
+    const incidents = r.incidents ?? [];
+    const active = incidents.filter(i => !i.resolved);
+
+    document.getElementById('ddos-incidents-table').innerHTML = active.map(inc => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${inc.id}</td>
+        <td class="font-mono">${inc.type}</td>
+        <td class="font-mono ${inc.severity === 'critical' ? 'text-danger' : inc.severity === 'high' ? 'text-warning' : 'text-accent'}">${inc.severity}</td>
+        <td class="font-mono">${(inc.confidence * 100).toFixed(0)}%</td>
+        <td class="font-mono">${inc.target}</td>
+        <td class="font-mono text-text-muted">${inc.first_seen}</td>
+        <td class="font-mono">${Math.round((inc.last_seen - inc.first_seen) / 1000)}s</td>
+        <td class="font-mono">${inc.status}</td>
+        <td><button class="text-xs border border-[#ff6a00] px-2 py-1 rounded text-accent hover:bg-[#2a1a0e]">Ver detalhes</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="9" class="text-text-muted py-4">sem incidentes ativos</td></tr>';
+  } catch (e) {
+    console.error('Erro ao carregar incidentes:', e);
+  }
+}
+
+loadDDoSIncidents();
+setInterval(loadDDoSIncidents, 15000);
+</script>
+{{end}}

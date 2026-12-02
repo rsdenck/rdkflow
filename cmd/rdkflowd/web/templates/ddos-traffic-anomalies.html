@@ -1,0 +1,53 @@
+{{define "ddos-traffic-anomalies"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Traffic Anomalies</h2>
+      <p class="text-text-sec text-sm">Anomalias de tráfego detectadas pelo motor comportamental</p>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <h3 class="font-semibold text-text mb-4">Anomalias comportamentais</h3>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Hora</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Origem</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Destino</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Z-Score</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Severidade</th>
+        </tr>
+      </thead>
+      <tbody id="ddos-anomaly-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+async function loadDDoSTrafficAnomalies() {
+  try {
+    const r = await fetch('/api/v1/ddos/detections', { credentials: 'same-origin' }).then(r => r.json());
+    const dets = r.detections?.filter(d => d.type === 'traffic_anomaly') ?? [];
+
+    document.getElementById('ddos-anomaly-table').innerHTML = dets.map(d => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${d.timestamp}</td>
+        <td class="font-mono">${d.source}</td>
+        <td class="font-mono">${d.target}</td>
+        <td class="font-mono">${d.score?.toFixed(2) || '-'}</td>
+        <td class="font-mono">${d.bytes}</td>
+        <td class="font-mono ${d.severity === 'critical' ? 'text-danger' : 'text-warning'}">${d.severity}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" class="text-text-muted py-4">sem anomalias detectadas</td></tr>';
+  } catch (e) {
+    console.error('Erro ao carregar anomalias:', e);
+  }
+}
+
+loadDDoSTrafficAnomalies();
+setInterval(loadDDoSTrafficAnomalies, 15000);
+</script>
+{{end}}

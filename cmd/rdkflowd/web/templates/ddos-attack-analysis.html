@@ -1,0 +1,125 @@
+{{define "ddos-attack-analysis"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Attack Analysis</h2>
+      <p class="text-text-sec text-sm">Análise detalhada de ataques detectados</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Timeline de ataques</h3>
+      <div id="ddos-attack-timeline" class="chart"></div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Distribuição por ASN</h3>
+      <div id="ddos-attack-asn" class="chart"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Protocolos</h3>
+      <div id="ddos-attack-protocols" class="chart"></div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Evidências</h3>
+      <div id="ddos-attack-evidence" class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-[#1f1f23]">
+              <th class="text-left pb-2 text-text-muted font-mono">Hora</th>
+              <th class="text-left pb-2 text-text-muted font-mono">Tipo</th>
+              <th class="text-left pb-2 text-text-muted font-mono">Evidência</th>
+            </tr>
+          </thead>
+          <tbody id="ddos-attack-evidence-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+let ddosAttackTimeline, ddosAttackASN, ddosAttackProtocols;
+
+function initAttackCharts() {
+  ddosAttackTimeline = echarts.init(document.getElementById('ddos-attack-timeline'));
+  ddosAttackTimeline.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'category', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
+    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
+    series: [{ name: 'Ataques', type: 'line', smooth: true, areaStyle: {}, color: '#ff6a00', data: [] }]
+  });
+
+  ddosAttackASN = echarts.init(document.getElementById('ddos-attack-asn'));
+  ddosAttackASN.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'item' },
+    series: [{ name: 'ASN', type: 'pie', radius: ['40%', '70%'], data: [{ value: 100, name: 'Sem dados' }], color: ['#ff6a00', '#22c55e', '#f59e0b'] }]
+  });
+
+  ddosAttackProtocols = echarts.init(document.getElementById('ddos-attack-protocols'));
+  ddosAttackProtocols.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'item' },
+    series: [{ name: 'Protocolos', type: 'pie', radius: ['40%', '70%'], data: [{ value: 100, name: 'Sem dados' }], color: ['#ff6a00', '#22c55e', '#f59e0b', '#ef4444'] }]
+  });
+}
+
+initAttackCharts();
+
+async function loadDDoSAttackAnalysis() {
+  try {
+    const r = await fetch('/api/v1/ddos/detections', { credentials: 'same-origin' }).then(r => r.json());
+    const dets = r.detections ?? [];
+
+    const timelineData = {};
+    const asnData = {};
+    const protoData = {};
+
+    dets.forEach(d => {
+      const hour = d.timestamp.substring(11, 13);
+      timelineData[hour] = (timelineData[hour] || 0) + 1;
+      asnData[d.source_asn || 'unknown'] = (asnData[d.source_asn || 'unknown'] || 0) + 1;
+      protoData[d.proto === 6 ? 'TCP' : d.proto === 17 ? 'UDP' : d.proto === 1 ? 'ICMP' : 'Other'] = (protoData[d.proto === 6 ? 'TCP' : d.proto === 17 ? 'UDP' : d.proto === 1 ? 'ICMP' : 'Other'] || 0) + 1;
+    });
+
+    if (ddosAttackTimeline) {
+      ddosAttackTimeline.setOption({
+        xAxis: { data: Object.keys(timelineData) },
+        series: [{ data: Object.values(timelineData) }]
+      });
+    }
+
+    if (ddosAttackASN) {
+      ddosAttackASN.setOption({
+        series: [{ data: Object.entries(asnData).map(([k, v]) => ({ value: v, name: k })) }]
+      });
+    }
+
+    if (ddosAttackProtocols) {
+      ddosAttackProtocols.setOption({
+        series: [{ data: Object.entries(protoData).map(([k, v]) => ({ value: v, name: k })) }]
+      });
+    }
+
+    document.getElementById('ddos-attack-evidence-table').innerHTML = dets.map(d => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${d.timestamp}</td>
+        <td class="font-mono">${d.type}</td>
+        <td class="font-mono text-text-muted">${d.evidence || '-'}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" class="text-text-muted py-4">sem evidências</td></tr>';
+  } catch (e) {
+    console.error('Erro ao carregar análise de ataques:', e);
+  }
+}
+
+loadDDoSAttackAnalysis();
+setInterval(loadDDoSAttackAnalysis, 15000);
+</script>
+{{end}}

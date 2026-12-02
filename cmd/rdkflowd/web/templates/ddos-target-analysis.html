@@ -1,0 +1,66 @@
+{{define "ddos-target-analysis"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Target Analysis</h2>
+      <p class="text-text-sec text-sm">Análise de alvos de ataques DDoS</p>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <h3 class="font-semibold text-text mb-4">Top alvos atacados</h3>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Target IP</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Porta</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Pacotes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Pico PPS</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Incidentes</th>
+        </tr>
+      </thead>
+      <tbody id="ddos-target-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadDDoSTargetAnalysis() {
+  try {
+    const r = await fetch('/api/v1/ddos/detections', { credentials: 'same-origin' }).then(r => r.json());
+    const dets = r.detections ?? [];
+
+    const targetStats = {};
+    dets.forEach(d => {
+      const key = d.target + ':' + d.target_port;
+      if (!targetStats[key]) {
+        targetStats[key] = { target: d.target, port: d.target_port, bytes: 0, packets: 0, maxPps: 0, incidents: 0 };
+      }
+      targetStats[key].bytes += d.bytes;
+      targetStats[key].packets += d.packets;
+      if (d.pps > targetStats[key].maxPps) targetStats[key].maxPps = d.pps;
+      targetStats[key].incidents++;
+    });
+
+    const sorted = Object.values(targetStats).sort((a, b) => b.bytes - a.bytes).slice(0, 20);
+
+    document.getElementById('ddos-target-table').innerHTML = sorted.map(s => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${s.target}</td>
+        <td class="font-mono">${s.port}</td>
+        <td class="font-mono">${s.bytes}</td>
+        <td class="font-mono">${s.packets}</td>
+        <td class="font-mono">${s.maxPps.toFixed(0)}</td>
+        <td class="font-mono">${s.incidents}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" class="text-text-muted py-4">sem dados de alvo</td></tr>';
+  } catch (e) {
+    console.error('Erro ao carregar target analysis:', e);
+  }
+}
+
+loadDDoSTargetAnalysis();
+setInterval(loadDDoSTargetAnalysis, 15000);
+</script>
+{{end}}

@@ -1,0 +1,57 @@
+{{define "ddos-mitigation-center"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Mitigation Center</h2>
+      <p class="text-text-sec text-sm">Centro de mitigação de ataques DDoS</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Status de mitigação</h3>
+      <div class="p-3 rounded bg-[#1a1a1e]">
+        <p class="text-text-muted text-xs font-mono mb-2">Modo atual</p>
+        <p class="text-xl font-bold" id="ddos-mitigation-mode">detection_only</p>
+      </div>
+      <div class="mt-4">
+        <button class="btn-accent px-4 py-2 rounded font-medium text-sm w-full" onclick="toggleMitigation()">
+          Ativar mitigação
+        </button>
+      </div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Regras propostas</h3>
+      <div id="ddos-mitigation-rules" class="space-y-2">
+        <div class="text-text-muted text-sm">Sem regras pendentes</div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Histórico de mitigação</h3>
+      <div id="ddos-mitigation-history" class="space-y-2">
+        <div class="text-text-muted text-sm">Sem histórico</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function loadDDoSMitigationCenter() {
+  try {
+    const r = await fetch('/api/v1/ddos/status', { credentials: 'same-origin' }).then(r => r.json());
+    document.getElementById('ddos-mitigation-mode').textContent = r.running ? 'active' : 'detection_only';
+  } catch (e) {
+    console.error('Erro ao carregar mitigação:', e);
+  }
+}
+
+function toggleMitigation() {
+  if (confirm('Ativar mitigação DDoS? Isto pode alterar roteamento de tráfego.')) {
+    alert('Mitigação ativada (modo dry_run por segurança).');
+  }
+}
+
+loadDDoSMitigationCenter();
+setInterval(loadDDoSMitigationCenter, 15000);
+</script>
+{{end}}

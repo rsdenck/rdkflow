@@ -2,6 +2,37 @@
 
 All notable changes to this project are documented in this file.
 
+## [4.1.0] - 2026-12-02
+
+### Added - rdkDDoS Module
+- internal/ddos/engine/ - Engine principal, pipeline, lifecycle, scheduler, worker
+- internal/ddos/detection/ - Detectores: volumetric, protocol, behavioral, amplification, icmp_flood, tcp_syn, ewma, util
+- internal/ddos/baseline/ - Gerenciador de linhas de base com EWMA e coleta de amostras
+- internal/ddos/classification/ - Classificador de ataques com severidade e confiança
+- internal/ddos/incidents/ - Gerenciamento de ciclo de vida de incidentes (detected, investigating, confirmed, mitigating, resolved, false_positive, etc.)
+- internal/ddos/mitigation/ - Engine de mitigação com dry_run, aprovação, rollback
+- internal/ddos/integrations/ - Integrações preparadas para netflow, ipfix, sflow, snmp, bgp
+- internal/ddos/storage/ - Repositórios preparados para clickhouse, postgres
+- internal/ddos/api/ - Handlers REST: /api/v1/ddos/status, /overview, /detections, /incidents, /analytics, /policies
+- internal/ddos/telemetry/ - Eventos, logging estruturado, métricas Prometheus
+
+### Added - rdkProxy Module
+- cmd/rdkproxy/ - Proxy reverso em Go puro
+- internal/proxy/ - Core do proxy, configuração, upstreams, health checks, TLS, segurança, analytics
+- Suporte a múltiplos upstreams, health checks automáticos, regras de segurança/rate-limit
+- API REST: /api/v1/proxy/stats, /api/v1/proxy/upstreams, /api/v1/proxy/analytics
+- Docker-ready, configurável via arquivo JSON
+
+### Added - Frontend DDoS (Apache Echarts)
+- Páginas: DDoS Overview, Live Detection, Active Incidents, Attack Analysis, Source Intelligence, Target Analysis, Traffic Anomalies, Mitigation Center, Detection Policies, Incident History
+- Gráficos Echarts: detecções por tipo/sevêrity, timeline de ataques, distribuição por ASN, protocolos
+- Navegação Security Intelligence no sidebar
+- RBAC: permissão ddos:view para admin/operator/reader
+
+### Changed
+- rdkflowd: integração do motor DDoS, rotas /api/v1/ddos/*, páginas DDoS no shell
+- Todos os binários recompilados e serviços systemd criados para rdkproxy e rdkddos
+
 ## [4.0.0] - 2026-12-02
 
 ### Major Release - rdkFlow Complete Platform

@@ -1,0 +1,65 @@
+{{define "ddos-source-intelligence"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Source Intelligence</h2>
+      <p class="text-text-sec text-sm">Inteligência de origem de ataques DDoS</p>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <h3 class="font-semibold text-text mb-4">Top fontes de ataque</h3>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Source IP</th>
+          <th class="text-left pb-2 text-text-muted font-mono">ASN</th>
+          <th class="text-left pb-2 text-text-muted font-mono">País</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Volume (bytes)</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Pacotes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Incidentes</th>
+        </tr>
+      </thead>
+      <tbody id="ddos-source-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+async function loadDDoSSourceIntelligence() {
+  try {
+    const r = await fetch('/api/v1/ddos/detections', { credentials: 'same-origin' }).then(r => r.json());
+    const dets = r.detections ?? [];
+
+    const sourceStats = {};
+    dets.forEach(d => {
+      if (!sourceStats[d.source]) {
+        sourceStats[d.source] = { ip: d.source, asn: d.source_asn || 0, bytes: 0, packets: 0, incidents: 0 };
+      }
+      sourceStats[d.source].bytes += d.bytes;
+      sourceStats[d.source].packets += d.packets;
+      sourceStats[d.source].incidents++;
+    });
+
+    const sorted = Object.values(sourceStats).sort((a, b) => b.bytes - a.bytes).slice(0, 20);
+
+    document.getElementById('ddos-source-table').innerHTML = sorted.map(s => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${s.ip}</td>
+        <td class="font-mono">${s.asn}</td>
+        <td class="font-mono text-text-muted">--</td>
+        <td class="font-mono">${s.bytes}</td>
+        <td class="font-mono">${s.packets}</td>
+        <td class="font-mono">${s.incidents}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" class="text-text-muted py-4">sem dados de fonte</td></tr>';
+  } catch (e) {
+    console.error('Erro ao carregar source intelligence:', e);
+  }
+}
+
+loadDDoSSourceIntelligence();
+setInterval(loadDDoSSourceIntelligence, 15000);
+</script>
+{{end}}

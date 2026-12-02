@@ -1,0 +1,56 @@
+{{define "ddos-incident-history"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Incident History</h2>
+      <p class="text-text-sec text-sm">Histórico de incidentes DDoS resolvidos</p>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">ID</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Tipo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Severidade</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Alvo</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Início</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Fim</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Duração</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Status</th>
+        </tr>
+      </thead>
+      <tbody id="ddos-incident-history-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadDDoSIncidentHistory() {
+  try {
+    const r = await fetch('/api/v1/ddos/incidents', { credentials: 'same-origin' }).then(r => r.json());
+    const incidents = r.incidents ?? [];
+    const resolved = incidents.filter(i => i.resolved);
+
+    document.getElementById('ddos-incident-history-table').innerHTML = resolved.map(inc => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${inc.id}</td>
+        <td class="font-mono">${inc.type}</td>
+        <td class="font-mono ${inc.severity === 'critical' ? 'text-danger' : 'text-warning'}">${inc.severity}</td>
+        <td class="font-mono">${inc.target}</td>
+        <td class="font-mono text-text-muted">${inc.first_seen}</td>
+        <td class="font-mono text-text-muted">${inc.last_seen}</td>
+        <td class="font-mono">${Math.round((inc.last_seen - inc.first_seen) / 1000)}s</td>
+        <td class="font-mono">${inc.status}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" class="text-text-muted py-4">sem incidentes resolvidos</td></tr>';
+  } catch (e) {
+    console.error('Erro ao carregar histórico:', e);
+  }
+}
+
+loadDDoSIncidentHistory();
+setInterval(loadDDoSIncidentHistory, 30000);
+</script>
+{{end}}

@@ -24,6 +24,7 @@ const (
 	PermViewProbes    Permission = "probes:view"
 	PermManageAlerts  Permission = "alerts:manage"
 	PermManageDevices Permission = "devices:manage"
+	PermViewDDoS      Permission = "ddos:view"
 	PermAdmin         Permission = "admin:*"
 )
 
@@ -31,16 +32,17 @@ var rolePerms = map[Role]map[Permission]bool{
 	RoleAdmin: {
 		PermViewDashboard: true, PermViewFlows: true, PermViewSNMP: true,
 		PermViewAlerts: true, PermViewBGP: true, PermViewProbes: true,
-		PermManageAlerts: true, PermManageDevices: true, PermAdmin: true,
+		PermViewDDoS: true, PermManageAlerts: true, PermManageDevices: true, PermAdmin: true,
 	},
 	RoleOperator: {
 		PermViewDashboard: true, PermViewFlows: true, PermViewSNMP: true,
 		PermViewAlerts: true, PermViewBGP: true, PermViewProbes: true,
-		PermManageAlerts: true,
+		PermViewDDoS: true, PermManageAlerts: true,
 	},
 	RoleReadOnly: {
 		PermViewDashboard: true, PermViewFlows: true, PermViewSNMP: true,
 		PermViewAlerts: true, PermViewBGP: true, PermViewProbes: true,
+		PermViewDDoS: true,
 	},
 }
 
