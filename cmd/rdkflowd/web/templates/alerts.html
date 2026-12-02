@@ -6,6 +6,9 @@
       <p class="text-text-sec text-sm">Regras, avaliação e histórico de alertas ativos</p>
     </div>
     <div class="flex items-center gap-2">
+      <select id="timerangeAlerts" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1h</option><option value="360">6h</option><option value="1440">24h</option><option value="10080">7d</option>
+      </select>
       <button class="btn-accent px-3 py-1.5 text-xs rounded font-medium" hx-get="/api/alerts-active" hx-target="#alerts-active" hx-swap="innerHTML">
         <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
       </button>
@@ -51,10 +54,11 @@
 <script>
 async function loadAlerts(){
   try{
+    const m=document.getElementById('timerangeAlerts').value;
     const [active, rules, hist]=await Promise.all([
       fetch('/api/alerts-active',{credentials:'same-origin'}).then(r=>r.json()),
       fetch('/api/alert-rules',{credentials:'same-origin'}).then(r=>r.json()),
-      fetch('/api/alerts?limit=50',{credentials:'same-origin'}).then(r=>r.json()),
+      fetch('/api/alerts?limit=50&minutes='+m,{credentials:'same-origin'}).then(r=>r.json()),
     ]);
     const a=active.alerts??[];
     document.getElementById('alerts-active').innerHTML=a.map(x=>`<div class="p-2 rounded border border-[#27272d] ${x.severity==='critical'?'bg-[#2a1111] border-[#7f1d1d]':'bg-[#1a1a1e] border-[#27272d]'}"><div class="flex justify-between"><span class="font-mono text-xs text-text-muted">${x.timestamp}</span><span class="text-xs font-bold ${x.severity==='critical'?'text-danger':'text-warning'}">${x.severity}</span></div><div class="font-mono text-xs">${x.rule_name}: ${x.message}</div><div class="text-text-muted text-xs">value=${x.value} threshold=${x.threshold} source=${x.source}</div></div>`).join('')||'<div class="text-text-muted text-sm">sem alertas ativos</div>';
@@ -65,6 +69,7 @@ async function loadAlerts(){
   }catch(e){}
 }
 loadAlerts();setInterval(loadAlerts,15000);
+document.getElementById('timerangeAlerts').addEventListener('change',loadAlerts);
 async function ackAlert(id){
   await fetch('/api/alerts/'+id+'/ack',{method:'POST',credentials:'same-origin'});
   loadAlerts();

@@ -313,7 +313,14 @@ func main() {
 	}))
 	mux.HandleFunc("/api/alerts", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
-		writeJSON(w, map[string]any{"ok": true, "alerts": st.Alerts(limit)})
+		minutes, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if minutes == 0 { minutes = 0 }
+		var alerts []model.Alert
+		if minutes > 0 {
+			alerts = st.AlertsByTime(minutes, limit)
+		} else {
+			alerts = st.Alerts(limit)
+		}
+		writeJSON(w, map[string]any{"ok": true, "alerts": alerts})
 	}))
 	mux.HandleFunc("/api/alerts/{id}/ack", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
