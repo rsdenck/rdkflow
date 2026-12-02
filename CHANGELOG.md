@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.0.0] - 2026-12-02
+
+### Added
+- Overview dashboard: Top Talkers bar chart (ECharts), alongside timeseries and protocol pie charts.
+- Dashboard now has 3 real-time charts with live data from backend APIs.
+
+### Milestone
+- rdkFlow v2.0.0: complete flow collector, SNMP engine, BGP intelligence, active probes, DDoS detection, RBAC auth, LDAP login, Docker/deployment, alert webhook+email, CSV export, benchmarks, CI, install.sh.
+
 ## [1.9.0] - 2026-12-02
 
 ### Added

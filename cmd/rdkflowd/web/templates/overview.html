@@ -53,7 +53,7 @@
   </div>
 
   <!-- Charts row -->
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="card p-4">
       <h3 class="font-semibold text-text mb-4">Tráfego (últimos 60 min)</h3>
       <div id="chart-timeseries" class="chart"></div>
@@ -61,6 +61,10 @@
     <div class="card p-4">
       <h3 class="font-semibold text-text mb-4">Top protocolos</h3>
       <div id="chart-proto" class="chart"></div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Top Talkers (bytes)</h3>
+      <div id="chart-talkers" class="chart"></div>
     </div>
   </div>
 
@@ -89,7 +93,7 @@
 <script>
 function initTimeseries(){var chart=echarts.init(document.getElementById('chart-timeseries'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'axis'},grid:{left:40,right:20,bottom:40,top:40},xAxis:{type:'category',boundaryGap:false,axisLine:{lineStyle:{color:'#27272d'}},axisLabel:{color:'#71717a',fontSize:11}},yAxis:{type:'value',axisLine:{lineStyle:{color:'#27272d'}},axisLabel:{color:'#71717a',fontSize:11}},series:[{name:'Bytes',type:'line',smooth:true,areaStyle:{},color:'#ff6a00',data:[]}]})}
 function initProto(){var chart=echarts.init(document.getElementById('chart-proto'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'item'},legend:{bottom:0,textStyle:{color:'#71717a',fontSize:11}},series:[{name:'Protocolos',type:'pie',radius:['40%','70%'],avoidLabelOverlap:false,label:{show:false},labelLine:{show:false},data:[{value:100,name:'Sem dados'}],color:['#ff6a00','#22c55e','#f59e0b','#ef4444']}]})}
-initTimeseries();initProto();
+initTimeseries();initProto();initTalkersChart();
 async function loadKPIs(){
   try{
     const [s,t]=await Promise.all([fetch('/api/stats',{credentials:'same-origin'}).then(r=>r.json()),fetch('/api/timeseries?minutes=60',{credentials:'same-origin'}).then(r=>r.json())]);
@@ -101,12 +105,15 @@ async function loadKPIs(){
   }catch(e){}
 }
 loadKPIs();setInterval(loadKPIs,15000);
+function initTalkersChart(){var chart=echarts.init(document.getElementById('chart-talkers'));chart.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:30,right:20,bottom:80,top:40},xAxis:{type:'category',axisLabel:{color:'#71717a',fontSize:11,rotate:30},axisLine:{lineStyle:{color:'#27272d'}}},yAxis:{type:'value',axisLabel:{color:'#71717a',fontSize:11},axisLine:{lineStyle:{color:'#27272d'}}},series:[{name:'Bytes',type:'bar',itemStyle:{color:'#ff6a00'},data:[]}]})}
 async function loadTalkers(){
   try{
     const r=await fetch('/api/toptalkers?limit=8&minutes=60',{credentials:'same-origin'}).then(r=>r.json());
     const tb=r.toptalkers?.top_src??[];
     const html=tb.map(x=>`<tr><td class="font-mono">${x.key}</td><td class="font-mono">${x.bytes}</td><td class="font-mono">${x.packets}</td><td class="font-mono">${x.flows}</td><td><span class="text-xs border border-[#27272d] px-1.5 py-0.5 rounded text-text-muted">src</span></td></tr>`).join('');
     document.getElementById('table-talkers').innerHTML=html||'<tr><td colspan="5" class="text-text-muted py-4">sem dados</td></tr>';
+    const chart=echarts.getInstanceByDom(document.getElementById('chart-talkers'));
+    if(chart){chart.setOption({xAxis:{data:tb.map(x=>x.key)},series:[{data:tb.map(x=>x.bytes)}]})}
   }catch(e){}
 }
 loadTalkers();setInterval(loadTalkers,15000);
