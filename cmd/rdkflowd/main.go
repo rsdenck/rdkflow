@@ -47,6 +47,13 @@ func strconvIface(v any) string {
 	}
 }
 
+func itoaU16(v uint16) string {
+	if v == 0 { return "0" }
+	var b []byte
+	for v > 0 { b = append([]byte{byte('0' + v%10)}, b...); v /= 10 }
+	return string(b)
+}
+
 func itoaU64(v uint64) string {
 	if v == 0 { return "0" }
 	var b []byte
@@ -282,6 +289,15 @@ func main() {
 	mux.HandleFunc("/api/flows", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
 		offset, _ := strconv.Atoi(r.URL.Query().Get("offset")); if offset < 0 { offset = 0 }
+		if r.URL.Query().Get("format") == "csv" {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-flows.csv")
+			w.Write([]byte("timestamp,src_addr,src_port,dst_addr,dst_port,proto,bytes,packets,exporter,protocol\n"))
+			for _, f := range st.Flows(limit, offset) {
+				w.Write([]byte(f.Timestamp.Format(time.RFC3339)+","+f.SrcAddr+","+itoaU16(f.SrcPort)+","+f.DstAddr+","+itoaU16(f.DstPort)+","+itoaU16(uint16(f.Proto))+","+itoaU64(f.Bytes)+","+itoaU64(f.Packets)+","+f.Exporter+","+f.Protocol+"\n"))
+			}
+			return
+		}
 		writeJSON(w, map[string]any{"ok": true, "flows": st.Flows(limit, offset), "count": st.FlowsCount(), "limit": limit, "offset": offset})
 	}))
 	mux.HandleFunc("/api/snmp", requireAuth(func(w http.ResponseWriter, r *http.Request) {

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.9.0] - 2026-12-02
+
+### Added
+- /api/flows CSV export (?format=csv).
+- itoaU16 helper function.
+
 ## [2.8.0] - 2026-12-02
 
 ### Added
