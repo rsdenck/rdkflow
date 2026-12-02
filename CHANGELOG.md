@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.9.0] - 2026-12-02
+
+### Added
+- Enhanced /metrics: DDoS detections, probe results counters.
+- Enhanced /ready: dependency health checks (rdkipfixd, rdkbgp).
+- RDKIPFIX_STATS_URL and RDKBGP_STATS_URL env vars.
+
 ## [1.8.0] - 2026-12-02
 
 ### Added

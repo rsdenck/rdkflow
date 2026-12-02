@@ -238,11 +238,23 @@ func main() {
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		stt := st.Stats()
-		w.Write([]byte("# HELP rdkflow_flows_total Total flows\n# TYPE rdkflow_flows_total counter\nrdkflow_flows_total " + strconvIface(stt["flows"]) + "\n"))
-		w.Write([]byte("# HELP rdkflow_snmp_total Total snmp metrics\n# TYPE rdkflow_snmp_total counter\nrdkflow_snmp_total " + strconvIface(stt["snmp"]) + "\n"))
-		w.Write([]byte("# HELP rdkflow_alerts_active Active alerts\n# TYPE rdkflow_alerts_active gauge\nrdkflow_alerts_active " + strconvIface(len(ale.Active())) + "\n"))
+		var b strings.Builder
+		b.WriteString("# HELP rdkflow_flows_total Total flows\n# TYPE rdkflow_flows_total counter\nrdkflow_flows_total " + strconvIface(stt["flows"]) + "\n")
+		b.WriteString("# HELP rdkflow_snmp_total Total snmp metrics\n# TYPE rdkflow_snmp_total counter\nrdkflow_snmp_total " + strconvIface(stt["snmp"]) + "\n")
+		b.WriteString("# HELP rdkflow_alerts_active Active alerts\n# TYPE rdkflow_alerts_active gauge\nrdkflow_alerts_active " + strconvIface(len(ale.Active())) + "\n")
+		b.WriteString("# HELP rdkflow_ddos_detections_total Total DDoS detections\n# TYPE rdkflow_ddos_detections_total counter\nrdkflow_ddos_detections_total " + strconvIface(len(ddosEng.List())) + "\n")
+		b.WriteString("# HELP rdkflow_probes_total Total probe results\n# TYPE rdkflow_probes_total counter\nrdkflow_probes_total " + strconvIface(len(st.Probes(0))) + "\n")
+		w.Write([]byte(b.String()))
 	})
-	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "service": "rdkflowd", "ready": true}) })
+	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
+		deps := map[string]string{}
+		// Check rdkipfixd stats
+		if resp, err := http.Get(os.Getenv("RDKIPFIX_STATS_URL")); err == nil { resp.Body.Close(); deps["rdkipfixd"] = "up" } else { deps["rdkipfixd"] = "down" }
+		if resp, err := http.Get(os.Getenv("RDKBGP_STATS_URL")); err == nil { resp.Body.Close(); deps["rdkbgp"] = "up" } else { deps["rdkbgp"] = "down" }
+		allUp := true
+		for _, v := range deps { if v != "up" { allUp = false } }
+		writeJSON(w, map[string]any{"ok": allUp, "service": "rdkflowd", "ready": allUp, "dependencies": deps})
+	})
 	mux.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "version": "0.7.0", "service": "rdkflowd"}) })
 
 	// API
