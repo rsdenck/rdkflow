@@ -6,35 +6,60 @@
       <p class="text-text-sec text-sm">Tráfego por aplicação (porta de destino)</p>
     </div>
     <div class="flex items-center gap-2">
-      <select id="limitApp" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
-        <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+      <select id="timerangeApps" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1h</option><option value="360">6h</option><option value="1440">24h</option><option value="10080">7d</option>
       </select>
+      <button onclick="exportAppsCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+        <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
+      </button>
     </div>
   </div>
 
-  <div class="card p-4 overflow-x-auto">
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="border-b border-[#1f1f23]">
-          <th class="text-left pb-2 text-text-muted font-mono">Application</th>
-          <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
-          <th class="text-left pb-2 text-text-muted font-mono">Packets</th>
-          <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
-        </tr>
-      </thead>
-      <tbody id="table-app"></tbody>
-    </table>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Top Applications (bytes)</h3>
+      <div id="chart-apps" class="chart"></div>
+    </div>
+    <div class="card p-4 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-[#1f1f23]">
+            <th class="text-left pb-2 text-text-muted font-mono">Application</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Packets</th>
+            <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
+          </tr>
+        </thead>
+        <tbody id="table-app"></tbody>
+      </table>
+    </div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script>
-async function loadApp(limit=10,minutes=60){
-  const r=await fetch(`/api/applications?limit=${limit}&minutes=${minutes}`,{credentials:'same-origin'}).then(r=>r.json());
+let appsLimit = 10;
+let appsMinutes = 60;
+let chartApps = echarts.init(document.getElementById('chart-apps'));
+chartApps.setOption({backgroundColor:'#0f0f12',tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:40,right:20,bottom:80,top:40},xAxis:{type:'category',axisLabel:{color:'#71717a',fontSize:11,rotate:30},axisLine:{lineStyle:{color:'#27272d'}}},yAxis:{type:'value',axisLabel:{color:'#71717a',fontSize:11},axisLine:{lineStyle:{color:'#27272d'}}},series:[{name:'Bytes',type:'bar',itemStyle:{color:'#ff6a00'},data:[]}]});
+
+async function loadApps(){
+  const m=document.getElementById('timerangeApps').value;
+  appsMinutes=parseInt(m);
+  const l=document.getElementById('limitApps').value;
+  appsLimit=parseInt(l);
+  const r=await fetch(`/api/applications?limit=${appsLimit}&minutes=${m}`,{credentials:'same-origin'}).then(r=>r.json());
   const a=r.applications?.applications??[];
   const html=a.map(x=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${x.key}</td><td class="font-mono">${x.bytes}</td><td class="font-mono">${x.packets}</td><td class="font-mono">${x.flows}</td></tr>`).join('');
   document.getElementById('table-app').innerHTML=html||'<tr><td colspan="4" class="text-text-muted py-4">sem dados</td></tr>';
+  chartApps.setOption({xAxis:{data:a.map(x=>x.key)},series:[{data:a.map(x=>x.bytes)}]});
 }
-document.getElementById('limitApp').addEventListener('change',()=>loadApp(document.getElementById('limitApp').value));
-loadApp();setInterval(()=>loadApp(document.getElementById('limitApp').value),15000);
+function exportAppsCSV(){
+  const m=document.getElementById('timerangeApps').value;
+  window.location.href='/api/applications?format=csv&limit=500&minutes='+m;
+}
+document.getElementById('timerangeApps').addEventListener('change',loadApps);
+document.getElementById('limitApp').addEventListener('change',loadApps);
+loadApps();setInterval(loadApps,15000);
 </script>
 {{end}}

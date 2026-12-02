@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.9.0] - 2026-12-02
+
+### Added
+- Applications page: ECharts bar chart, time range selector, CSV export.
+- /api/applications supports format=csv.
+
 ## [3.8.0] - 2026-12-02
 
 ### Added

@@ -421,7 +421,19 @@ func main() {
 	mux.HandleFunc("/api/applications", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
 		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
-		writeJSON(w, map[string]any{"ok": true, "applications": st.TopApplications(n, m)})
+		res := st.TopApplications(n, m)
+		if r.URL.Query().Get("format") == "csv" {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-applications.csv")
+			w.Write([]byte("application,bytes,packets,flows\n"))
+			apps := res["applications"].([]any)
+			for _, a := range apps {
+				aa := a.(map[string]any)
+				w.Write([]byte(aa["Key"].(string)+","+itoaU64(aa["Bytes"].(uint64))+","+itoaU64(aa["Packets"].(uint64))+","+itoaU64(aa["Flows"].(uint64))+"\n"))
+			}
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "applications": res})
 	}))
 	mux.HandleFunc("/api/explore", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query().Get("q")
