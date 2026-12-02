@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.4.0] - 2026-12-02
+
+### Added
+- Overview dashboard: Flows per second (FPS) KPI card with real-time calculation.
+- Overview: protocol pie chart now loads real data from /api/aggregate.
+
 ## [2.3.0] - 2026-12-02
 
 ### Added
