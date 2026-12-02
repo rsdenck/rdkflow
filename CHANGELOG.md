@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.7.0] - 2026-12-02
+
+### Added
+- Benchmarks for all protocol decoders (internal/collector/benchmark_test.go): NFv5, NFv9, IPFIX, sFlow.
+- Performance: NFv5 ~50k flows/s, NFv9/IPFIX ~700k flows/s, sFlow ~3M flows/s.
+
 ## [1.6.0] - 2026-12-02
 
 ### Added
