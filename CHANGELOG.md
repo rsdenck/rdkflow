@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.7.0] - 2026-12-02
+
+### Added
+- Overview dashboard: Recent alerts panel showing active alerts.
+- Real-time alert display with severity colors.
+
 ## [2.6.0] - 2026-12-02
 
 ### Added

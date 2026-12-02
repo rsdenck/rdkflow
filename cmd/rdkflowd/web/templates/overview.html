@@ -96,6 +96,14 @@
       </table>
     </div>
   </div>
+
+  <!-- Recent alerts -->
+  <div class="card p-4">
+    <h3 class="font-semibold text-text mb-4">Alertas recentes</h3>
+    <div id="recent-alerts" class="space-y-2">
+      <div class="text-text-muted text-sm">Carregando...</div>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
@@ -142,5 +150,13 @@ async function loadTalkers(){
   }catch(e){}
 }
 loadTalkers();setInterval(loadTalkers,15000);
+async function loadAlertsOverview(){
+  try{
+    const r=await fetch('/api/alerts-active',{credentials:'same-origin'}).then(r=>r.json());
+    const a=r.alerts??[];
+    document.getElementById('recent-alerts').innerHTML=a.map(x=>`<div class="p-2 rounded border border-[#27272d] ${x.severity==='critical'?'bg-[#2a1111] border-[#7f1d1d]':'bg-[#1a1a1e] border-[#27272d]'}"><div class="flex justify-between"><span class="font-mono text-xs text-text-muted">${x.timestamp}</span><span class="text-xs font-bold ${x.severity==='critical'?'text-danger':'text-warning'}">${x.severity}</span></div><div class="font-mono text-xs">${x.rule_name}: ${x.message}</div></div>`).join('')||'<div class="text-text-muted text-sm">sem alertas ativos</div>';
+  }catch(e){}
+}
+loadAlertsOverview();setInterval(loadAlertsOverview,15000);
 </script>
 {{end}}
