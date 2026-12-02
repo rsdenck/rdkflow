@@ -17,6 +17,7 @@ import (
 	"rdkflow/internal/alert"
 	"rdkflow/internal/auth"
 	"rdkflow/internal/model"
+	"rdkflow/internal/rbac"
 	"rdkflow/internal/rdkldap"
 	"rdkflow/internal/storage"
 	"rdkflow/internal/store"
@@ -31,6 +32,7 @@ var (
 	chSink  *storage.ClickHouseSink
 	ale     = alert.New()
 	tpl     *template.Template
+	rbacMgr = rbac.New()
 )
 
 func strconvIface(v any) string {
@@ -69,6 +71,18 @@ func requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+func requirePerm(p rbac.Permission) func(http.HandlerFunc) http.HandlerFunc {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			sess, ok := auth.FromRequest(r)
+			if !ok { http.Error(w, "unauthorized", 401); return }
+			u := &rbac.User{Username: sess.Username, Name: sess.Name, Role: sess.Role}
+			if !rbacMgr.HasPerm(u, p) { http.Error(w, "forbidden", 403); return }
+			next(w, r)
+		}
+	}
+}
+
 func render(w http.ResponseWriter, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tpl.ExecuteTemplate(w, name, data); err != nil {
@@ -79,18 +93,43 @@ func render(w http.ResponseWriter, name string, data any) {
 
 func pageData(r *http.Request, title string) map[string]any {
 	sess, _ := auth.FromRequest(r)
-	user := map[string]string{"Username": "?", "Name": "?"}
+	user := map[string]any{"Username": "?", "Name": "?", "Role": rbac.RoleReadOnly}
 	if sess != nil {
 		user["Username"] = sess.Username
 		user["Name"] = sess.Name
+		user["Role"] = sess.Role
 	}
-	nav := []struct{ URL, Label, Icon string; Active bool }{
-		{"/overview", "Visão geral", "mdi:chart-sankey", r.URL.Path == "/overview"},
-		{"/flows", "Flows", "mdi:swap-horizontal", r.URL.Path == "/flows"},
-		{"/explorer", "Data Explorer", "mdi:magnify", r.URL.Path == "/explorer"},
-		{"/api/exporters", "Exporters", "mdi:server-network", false},
+	nav := []struct {
+		URL, Label, Icon string
+		Active           bool
+		Perm             rbac.Permission
+	}{
+		{"/overview", "Visão geral", "mdi:chart-sankey", r.URL.Path == "/overview", rbac.PermViewDashboard},
+		{"/flows", "Flows", "mdi:swap-horizontal", r.URL.Path == "/flows", rbac.PermViewFlows},
+		{"/snmp", "SNMP", "mdi:access-point-network", r.URL.Path == "/snmp", rbac.PermViewSNMP},
+		{"/alerts", "Alertas", "mdi:bell-outline", r.URL.Path == "/alerts", rbac.PermViewAlerts},
+		{"/explorer", "Data Explorer", "mdi:magnify", r.URL.Path == "/explorer", rbac.PermViewFlows},
+		{"/probes", "Probes", "mdi:ping", r.URL.Path == "/probes", rbac.PermViewProbes},
+		{"/users", "Usuários", "mdi:account-cog", r.URL.Path == "/users", rbac.PermAdmin},
 	}
-	return map[string]any{"Title": title, "User": user, "NavItems": nav}
+	filtered := []struct {
+		URL, Label, Icon string
+		Active           bool
+	}{}
+	for _, item := range nav {
+		if item.Perm == "" || rbacMgr.HasPerm(&rbac.User{Role: sess.Role}, item.Perm) {
+			filtered = append(filtered, struct {
+				URL, Label, Icon string
+				Active           bool
+			}{item.URL, item.Label, item.Icon, item.Active})
+		}
+	}
+	return map[string]any{
+		"Title":     title,
+		"User":      user,
+		"NavItems":  filtered,
+		"IsAdmin":   sess != nil && sess.Role == rbac.RoleAdmin,
+	}
 }
 
 func loadTemplates() error {
@@ -100,6 +139,11 @@ func loadTemplates() error {
 }
 
 func main() {
+	rbac.AuthFromRequest = func(r *http.Request) (*rbac.Session, bool) {
+		s, ok := auth.FromRequest(r)
+		if !ok { return nil, false }
+		return &rbac.Session{Username: s.Username, Name: s.Name, Role: s.Role}, true
+	}
 	if err := loadTemplates(); err != nil {
 		log.Fatalf("load templates: %v", err)
 	}
@@ -127,22 +171,23 @@ func main() {
 	mux.HandleFunc("/login", loginHandler)
 	mux.HandleFunc("/logout", func(w http.ResponseWriter, r *http.Request) { auth.ClearCookie(w); http.Redirect(w, r, "/login", http.StatusFound) })
 
-	// Shell + pages (HTML)
-	mux.HandleFunc("/overview", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		d := pageData(r, "Visão geral"); d["ContentTemplate"] = "overview"; render(w, "base", d)
-	}))
-	mux.HandleFunc("/flows", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		d := pageData(r, "Flows"); d["ContentTemplate"] = "flows"; render(w, "base", d)
-	}))
-	mux.HandleFunc("/explorer", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		d := pageData(r, "Data Explorer"); d["ContentTemplate"] = "explorer"; render(w, "base", d)
-	}))
+	// Shell + pages
+	mux.HandleFunc("/overview", requireAuth(renderPage("overview", "Visão geral", rbac.PermViewDashboard)))
+	mux.HandleFunc("/flows", requireAuth(renderPage("flows", "Flows", rbac.PermViewFlows)))
+	mux.HandleFunc("/snmp", requireAuth(renderPage("snmp", "SNMP", rbac.PermViewSNMP)))
+	mux.HandleFunc("/alerts", requireAuth(renderPage("alerts", "Alertas", rbac.PermViewAlerts)))
+	mux.HandleFunc("/explorer", requireAuth(renderPage("explorer", "Data Explorer", rbac.PermViewFlows)))
+	mux.HandleFunc("/probes", requireAuth(renderPage("probes", "Probes", rbac.PermViewProbes)))
+	mux.HandleFunc("/users", requireAuth(requirePerm(rbac.PermAdmin)(renderPage("users", "Usuários", rbac.PermAdmin))))
 	mux.HandleFunc("/", requireAuth(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/overview", http.StatusFound) }))
 
-	// HTMX partials (content only)
+	// HTMX partials
 	mux.HandleFunc("/partial/overview", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "overview", nil) }))
 	mux.HandleFunc("/partial/flows", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "flows", nil) }))
+	mux.HandleFunc("/partial/snmp", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "snmp", nil) }))
+	mux.HandleFunc("/partial/alerts", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "alerts", nil) }))
 	mux.HandleFunc("/partial/explorer", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "explorer", nil) }))
+	mux.HandleFunc("/partial/probes", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "probes", nil) }))
 
 	// Metrics / health / version
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
@@ -153,12 +198,16 @@ func main() {
 		w.Write([]byte("# HELP rdkflow_alerts_active Active alerts\n# TYPE rdkflow_alerts_active gauge\nrdkflow_alerts_active " + strconvIface(len(ale.Active())) + "\n"))
 	})
 	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "service": "rdkflowd", "ready": true}) })
-	mux.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "version": "0.5.1", "service": "rdkflowd"}) })
+	mux.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "version": "0.7.0", "service": "rdkflowd"}) })
 
 	// API
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": true, "service": "rdkflowd", "ts": time.Now().UTC()})
 	})
+	mux.HandleFunc("/api/session", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		sess, _ := auth.FromRequest(r)
+		writeJSON(w, map[string]any{"ok": true, "session": sess})
+	}))
 	mux.HandleFunc("/api/stats", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "stats": st.Stats()}) }))
 	mux.HandleFunc("/api/aggregate", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
@@ -171,7 +220,7 @@ func main() {
 		if err != nil { writeJSON(w, map[string]any{"ok": false, "error": err.Error()}); return }
 		defer resp.Body.Close()
 		w.Header().Set("Content-Type", "application/json")
-		io.Copy(w, resp.Body)
+		ioCopy(w, resp.Body)
 	}))
 	mux.HandleFunc("/api/flows", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
@@ -186,6 +235,8 @@ func main() {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
 		writeJSON(w, map[string]any{"ok": true, "alerts": st.Alerts(limit)})
 	}))
+	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
+	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))
 	mux.HandleFunc("/api/timeseries", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
 		writeJSON(w, map[string]any{"ok": true, "timeseries": st.TimeSeries(m)})
@@ -203,8 +254,25 @@ func main() {
 		res := st.Explore(q, groupBy, limit, minutes)
 		writeJSON(w, map[string]any{"ok": true, "query": q, "groupBy": groupBy, "result": res})
 	}))
-	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
-	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))
+	mux.HandleFunc("/api/users", requireAuth(requirePerm(rbac.PermAdmin)(usersHandler)))
+	mux.HandleFunc("/api/probe/{kind}", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		kind := r.PathValue("kind")
+		target := r.URL.Query().Get("target")
+		port := r.URL.Query().Get("port")
+		url := r.URL.Query().Get("url")
+		probeURL := "http://127.0.0.1:9503/api/probe/" + kind
+		if target != "" { probeURL += "?target=" + target }
+		sep := "&"
+		if !strings.Contains(probeURL, "?") { sep = "?" }
+		if port != "" { probeURL += sep + "port=" + port }
+		if url != "" { probeURL += sep + "url=" + url }
+		resp, err := http.Get(probeURL)
+		if err != nil { writeJSON(w, map[string]any{"ok": false, "error": err.Error()}); return }
+		defer resp.Body.Close()
+		w.Header().Set("Content-Type", "application/json")
+		io.Copy(w, resp.Body)
+	}))
+	mux.HandleFunc("/api/users/", requireAuth(requirePerm(rbac.PermAdmin)(userHandler)))
 	mux.HandleFunc("/api/ingest/flow", requireAuth(ingestFlowHandler))
 	mux.HandleFunc("/api/ingest/flows", requireAuth(ingestFlowsHandler))
 	mux.HandleFunc("/api/ingest/snmp", requireAuth(ingestSNMPHandler))
@@ -212,6 +280,14 @@ func main() {
 
 	log.Printf("rdkflowd listening on %s", addr)
 	log.Fatal(http.ListenAndServe(addr, mux))
+}
+
+func renderPage(tmpl, title string, perm rbac.Permission) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		d := pageData(r, title)
+		d["ContentTemplate"] = tmpl
+		render(w, "base", d)
+	}
 }
 
 func loginHandler(w http.ResponseWriter, r *http.Request) {
@@ -226,6 +302,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		pass := r.FormValue("password")
 		ldapCfg := rdkldap.ConfigFromEnv()
 		var name string
+		var role rbac.Role = rbac.RoleReadOnly
 		if ldapCfg.Enabled() {
 			u, err := ldapCfg.Authenticate(user, pass)
 			if err != nil {
@@ -233,6 +310,11 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			name = u.Name
+			// map LDAP groups to roles
+			for _, g := range u.Groups {
+				if strings.Contains(strings.ToLower(g), "admin") { role = rbac.RoleAdmin; break }
+				if strings.Contains(strings.ToLower(g), "oper") { role = rbac.RoleOperator }
+			}
 		} else {
 			adminUser := os.Getenv("RDK_ADMIN_USER"); if adminUser == "" { adminUser = "admin" }
 			adminPass := os.Getenv("RDK_ADMIN_PASS"); if adminPass == "" { adminPass = "rdkflow" }
@@ -241,8 +323,9 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			name = user
+			role = rbac.RoleAdmin
 		}
-		sess := auth.Session{Username: user, Name: name, Expires: time.Now().Add(12 * time.Hour)}
+		sess := auth.Session{Username: user, Name: name, Role: role, Expires: time.Now().Add(12 * time.Hour)}
 		if err := auth.SetCookie(w, sess); err != nil { http.Error(w, "session error", 500); return }
 		http.Redirect(w, r, "/overview", http.StatusFound)
 		return
@@ -291,3 +374,33 @@ func ingestAlertHandler(w http.ResponseWriter, r *http.Request) {
 	st.AddAlert(a); publish("rdk.alert", a); writeJSON(w, map[string]any{"ok": true})
 }
 
+func usersHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet { http.Error(w, "method", 405); return }
+	writeJSON(w, map[string]any{"ok": true, "users": rbacMgr.List()})
+}
+
+func userHandler(w http.ResponseWriter, r *http.Request) {
+	username := strings.TrimPrefix(r.URL.Path, "/api/users/")
+	switch r.Method {
+	case http.MethodGet:
+		u, ok := rbacMgr.Get(username)
+		if !ok { http.Error(w, "not found", 404); return }
+		writeJSON(w, map[string]any{"ok": true, "user": u})
+	case http.MethodPut:
+		var u rbac.User
+		if err := json.NewDecoder(r.Body).Decode(&u); err != nil { http.Error(w, err.Error(), 400); return }
+		u.Username = username
+		rbacMgr.Set(&u)
+		writeJSON(w, map[string]any{"ok": true, "user": u})
+	case http.MethodDelete:
+		rbacMgr.Delete(username)
+		writeJSON(w, map[string]any{"ok": true})
+	default:
+		http.Error(w, "method", 405)
+	}
+}
+
+func ioCopy(w http.ResponseWriter, body io.ReadCloser) {
+	defer body.Close()
+	_, _ = io.Copy(w, body)
+}

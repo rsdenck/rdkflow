@@ -45,7 +45,10 @@
     <main id="main-content" class="flex-1 overflow-y-auto p-6">
       {{if eq .ContentTemplate "overview"}}{{template "overview" .}}{{end}}
       {{if eq .ContentTemplate "flows"}}{{template "flows" .}}{{end}}
+      {{if eq .ContentTemplate "snmp"}}{{template "snmp" .}}{{end}}
+      {{if eq .ContentTemplate "alerts"}}{{template "alerts" .}}{{end}}
       {{if eq .ContentTemplate "explorer"}}{{template "explorer" .}}{{end}}
+      {{if eq .ContentTemplate "users"}}{{template "users" .}}{{end}}
     </main>
   </div>
 </div>

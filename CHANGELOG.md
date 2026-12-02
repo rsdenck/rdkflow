@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.7.0] - 2026-12-02
+
+### Added
+- RBAC (internal/rbac): papéis admin/operator/reader, permissões granulares, middleware requirePerm.
+- Sessão com Role (auth.Session inclui Role).
+- Gerenciamento de usuários via API: GET/PUT/DELETE /api/users/* (apenas admin).
+- Páginas frontend: SNMP, Alertas (histórico + regras ativas), Usuários (RBAC), Probes (medições ativas).
+- rdkprobe (cmd/rdkprobe + internal/probe): medições ativas ICMP, TCP, DNS, HTTP com latência.
+- Proxy /api/probe/{kind} em rdkflowd encaminhando para rdkprobe (:9503).
+- Serviço systemd rdkprobe.service + configs/rdkprobe.env.
+- Navegação dinâmica filtrada por permissão do usuário logado.
+
+### Changed
+- main.go reescrito com renderPage, requireAuth, requirePerm, templates embed.
+- Login mapeia grupos LDAP para papéis (admin/oper/reader).
+
 ## [0.6.0] - 2026-12-02
 
 ### Added

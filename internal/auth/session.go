@@ -9,12 +9,15 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"rdkflow/internal/rbac"
 )
 
 type Session struct {
-	Username string    `json:"u"`
-	Name     string    `json:"n"`
-	Expires  time.Time `json:"e"`
+	Username string     `json:"u"`
+	Name     string     `json:"n"`
+	Role     rbac.Role  `json:"r"`
+	Expires  time.Time  `json:"e"`
 }
 
 func secret() []byte {

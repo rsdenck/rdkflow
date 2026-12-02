@@ -19,14 +19,14 @@ This document tracks implementation maturity against the Phase 2 specification (
 | rdksnmpd (SNMP) | Implemented | gosnmp + delta engine, 32/64-bit counters, rollover, bps/pps/util, IF-MIB discovery |
 | rdkpcapd (pcap) | Implemented | gopacket capture and flow metadata ingestion baseline |
 | rdkbgp | Planned | BGP intelligence/enrichment not implemented |
-| rdkprobe | Planned | Active probes not implemented |
+| rdkprobe | Implemented | ICMP, TCP, DNS, HTTP active probes with latency; proxy in rdkflowd |
 | rdkanalytics | In Progress | Basic top-N aggregation in store/API; no ClickHouse, no historical rollups |
 | rdkalert | Implemented | Alert engine baseline with rules, thresholds, duration, auto-resolution |
 | rdkdns/enrichment | Planned | DNS/GeoIP/ASN enrichment not implemented |
 | Storage (ClickHouse/Postgres) | In Progress | Optional ClickHouse HTTP sink (JSONEachRow batch); PostgreSQL/config store not implemented |
 | NATS JetStream | In Progress | Optional NATS publish hook; no JetStream contracts/consumers |
-| Web Console | Implemented | Go templates + HTMX + Tailwind + ECharts; login, overview, flows, explorer |
-| Security/RBAC | Implemented | Session auth + rdkldap LDAP login; RBAC/TLS pending |
+| Web Console | Implemented | + SNMP, Alerts, Users (RBAC), Probes pages; RBAC-filtered navigation |
+| Security/RBAC | Implemented | RBAC roles/permissions, user management API, LDAP group-to-role mapping; TLS pending |
 | Tests/CI | In Progress | Unit tests being added; no CI pipeline yet |
 
 ## Phase 2 Priority (Flow Engine)

@@ -1,0 +1,63 @@
+{{define "probes"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Network Probes</h2>
+      <p class="text-text-sec text-sm">Medições ativas: ICMP, TCP, DNS, HTTP via rdkprobe</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <input id="probe-target" placeholder="target (ex: 1.1.1.1)" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-48">
+      <select id="probe-type" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="icmp">ICMP</option><option value="tcp">TCP</option><option value="dns">DNS</option><option value="http">HTTP</option>
+      </select>
+      <input id="probe-port" placeholder="port" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-20">
+      <input id="probe-url" placeholder="url (ex: https://google.com)" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-64">
+      <button onclick="runProbe()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">Executar</button>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Time</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Type</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Target</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Port</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Status</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Latency (ms)</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Error</th>
+        </tr>
+      </thead>
+      <tbody id="table-probes"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let probeHistory=JSON.parse(localStorage.getItem('rdk_probes')||'[]');
+function renderProbes(){
+  const html=probeHistory.slice().reverse().map(p=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${p.timestamp}</td><td class="font-mono">${p.type}</td><td class="font-mono">${p.target}</td><td class="font-mono">${p.port||'-'}</td><td><span class="text-xs border px-1.5 py-0.5 rounded ${p.success?'text-success border-[#22c55e]/30 bg-[#22c55e]/10':'text-danger border-[#ef4444]/30 bg-[#ef4444]/10'}">${p.success?'OK':'FAIL'}</span></td><td class="font-mono">${p.latency_ms?.toFixed(2)||'-'}</td><td class="font-mono text-text-muted text-xs">${p.error||'-'}</td></tr>`).join('');
+  document.getElementById('table-probes').innerHTML=html||'<tr><td colspan="7" class="text-text-muted py-4">sem medições</td></tr>';
+}
+async function runProbe(){
+  const target=document.getElementById('probe-target').value;const type=document.getElementById('probe-type').value;
+  const port=document.getElementById('probe-port').value;const url=document.getElementById('probe-url').value;
+  if(!target&&!url){alert('Informe target ou url');return;}
+  let apiUrl='';
+  if(type==='icmp') apiUrl=`/api/probe/icmp?target=${encodeURIComponent(target)}`;
+  else if(type==='tcp') apiUrl=`/api/probe/tcp?target=${encodeURIComponent(target)}&port=${port}`;
+  else if(type==='dns') apiUrl=`/api/probe/dns?target=${encodeURIComponent(target)}`;
+  else if(type==='http') apiUrl=`/api/probe/http?url=${encodeURIComponent(url||target)}`;
+  try{
+    const r=await fetch(apiUrl,{credentials:'same-origin'}).then(r=>r.json());
+    const res=r.result;
+    const p={target:res.target,type:res.type,port:res.port||0,success:res.success,latency_ms:res.latency_ms,error:res.error||'',status_code:res.status_code||0,timestamp:new Date().toLocaleString('pt-BR')};
+    probeHistory.push(p);if(probeHistory.length>100)probeHistory=probeHistory.slice(-100);
+    localStorage.setItem('rdk_probes',JSON.stringify(probeHistory));
+    renderProbes();
+  }catch(e){alert('Erro na medição');}
+}
+renderProbes();
+</script>
+{{end}}

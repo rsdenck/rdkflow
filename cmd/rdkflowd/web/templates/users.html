@@ -1,0 +1,77 @@
+{{define "users"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Usuários e papéis (RBAC)</h2>
+      <p class="text-text-sec text-sm">Gerenciamento de contas e permissões de acesso</p>
+    </div>
+    <button onclick="openUserModal()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+      <iconify-icon icon="mdi:account-plus" class="w-4 h-4 mr-1"></iconify-icon>Adicionar usuário
+    </button>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Usuário</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Nome</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Papel</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="table-users"></tbody>
+    </table>
+  </div>
+
+  <!-- modal -->
+  <div id="user-modal" class="fixed inset-0 z-50 hidden" @click="closeUserModal()">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-[#0f0f12] border border-[#1f1f23] rounded p-6 w-96 shadow-2xl">
+      <h3 class="font-semibold mb-4" id="modal-title">Adicionar usuário</h3>
+      <div class="space-y-3">
+        <label class="text-text-muted text-xs block">Usuário</label>
+        <input id="modal-user" type="text" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <label class="text-text-muted text-xs block">Nome</label>
+        <input id="modal-name" type="text" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <label class="text-text-muted text-xs block">Papel</label>
+        <select id="modal-role" class="w-full bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+          <option value="admin">admin</option>
+          <option value="operator">operator</option>
+          <option value="reader">reader</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeUserModal()" class="px-3 py-1.5 rounded border border-[#27272d] text-text hover:bg-[#1a1a1e] text-xs">Cancelar</button>
+        <button onclick="saveUser()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let editingUser=null;
+async function loadUsers(){
+  const r=await fetch('/api/users',{credentials:'same-origin'}).then(r=>r.json());
+  const users=r.users??[];
+  const html=users.map(u=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono">${u.username}</td><td class="font-mono">${u.name||'-'}</td><td><span class="text-xs border border-[#27272d] px-1.5 py-0.5 rounded text-text-muted ${u.role==='admin'?'text-accent':''}">${u.role}</span></td><td class="flex gap-1"><button onclick="editUser('${u.username}','${u.name||''}','${u.role}')" class="text-xs border border-[#27272d] px-2 py-1 rounded hover:bg-[#1a1a1e"] text-text-muted">Editar</button>${u.username!=='admin'?`<button onclick="deleteUser('${u.username}')" class="text-xs border border-[#7f1d1d] px-2 py-1 rounded hover:bg-[#2a1111] text-danger">Excluir</button>`:''}</td></tr>`).join('');
+  document.getElementById('table-users').innerHTML=html||'<tr><td colspan="4" class="text-text-muted py-4">sem usuários</td></tr>';
+}
+function openUserModal(){editingUser=null;document.getElementById('modal-title').textContent='Adicionar usuário';document.getElementById('modal-user').value='';document.getElementById('modal-name').value='';document.getElementById('modal-role').value='reader';document.getElementById('user-modal').classList.remove('hidden');}
+function closeUserModal(){document.getElementById('user-modal').classList.add('hidden');}
+function editUser(username,name,role){editingUser=username;document.getElementById('modal-title').textContent='Editar usuário';document.getElementById('modal-user').value=username;document.getElementById('modal-user').disabled=true;document.getElementById('modal-name').value=name;document.getElementById('modal-role').value=role;document.getElementById('user-modal').classList.remove('hidden');}
+async function saveUser(){
+  const user=document.getElementById('modal-user').value;const name=document.getElementById('modal-name').value;const role=document.getElementById('modal-role').value;
+  if(!user){alert('Informe o usuário');return;}
+  const method=editingUser?'PUT':'POST';const url=editingUser?`/api/users/${editingUser}`:'/api/users';
+  const r=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:user,name:name,role:role})});
+  if(r.ok){closeUserModal();loadUsers();}else{alert('Erro ao salvar');}
+}
+async function deleteUser(username){
+  if(!confirm('Excluir usuário '+username+'?'))return;
+  await fetch(`/api/users/${username}`,{method:'DELETE',credentials:'same-origin'});
+  loadUsers();
+}
+loadUsers();
+</script>
+{{end}}

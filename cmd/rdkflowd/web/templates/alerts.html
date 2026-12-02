@@ -1,0 +1,68 @@
+{{define "alerts"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Alertas</h2>
+      <p class="text-text-sec text-sm">Regras, avaliação e histórico de alertas ativos</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button class="btn-accent px-3 py-1.5 text-xs rounded font-medium" hx-get="/api/alerts-active" hx-target="#alerts-active" hx-swap="innerHTML">
+        <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Alertas ativos</h3>
+      <div id="alerts-active" class="space-y-2">
+        <div class="text-text-muted text-sm">Carregando...</div>
+      </div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Regras configuradas</h3>
+      <div id="alert-rules" class="space-y-2">
+        <div class="text-text-muted text-sm">Carregando...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <h3 class="font-semibold text-text mb-4">Histórico de alertas</h3>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Time</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Severity</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Rule</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Message</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Value</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Threshold</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Source</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Resolved</th>
+        </tr>
+      </thead>
+      <tbody id="table-alerts"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadAlerts(){
+  try{
+    const [active, rules, hist]=await Promise.all([
+      fetch('/api/alerts-active',{credentials:'same-origin'}).then(r=>r.json()),
+      fetch('/api/alert-rules',{credentials:'same-origin'}).then(r=>r.json()),
+      fetch('/api/alerts?limit=50',{credentials:'same-origin'}).then(r=>r.json()),
+    ]);
+    const a=active.alerts??[];
+    document.getElementById('alerts-active').innerHTML=a.map(x=>`<div class="p-2 rounded border border-[#27272d] ${x.severity==='critical'?'bg-[#2a1111] border-[#7f1d1d]':'bg-[#1a1a1e] border-[#27272d]'}"><div class="flex justify-between"><span class="font-mono text-xs text-text-muted">${x.timestamp}</span><span class="text-xs font-bold ${x.severity==='critical'?'text-danger':'text-warning'}">${x.severity}</span></div><div class="font-mono text-xs">${x.rule_name}: ${x.message}</div><div class="text-text-muted text-xs">value=${x.value} threshold=${x.threshold} source=${x.source}</div></div>`).join('')||'<div class="text-text-muted text-sm">sem alertas ativos</div>';
+    const r=rules.rules??[];
+    document.getElementById('alert-rules').innerHTML=r.map(x=>`<div class="p-2 rounded border border-[#27272d] bg-[#1a1a1e]"><div class="font-mono text-xs text-text-muted">${x.id}</div><div class="font-semibold text-sm">${x.name}</div><div class="text-text-muted text-xs">${x.field} ${x.operator} ${x.threshold} for ${x.For.Seconds}s</div></div>`).join('')||'<div class="text-text-muted text-sm">sem regras</div>';
+    const h=hist.alerts??[];
+    document.getElementById('table-alerts').innerHTML=h.map(x=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${x.timestamp}</td><td class="font-mono ${x.severity==='critical'?'text-danger':''}">${x.severity}</td><td class="font-mono">${x.rule_name}</td><td>${x.message}</td><td class="font-mono">${x.value}</td><td class="font-mono">${x.threshold}</td><td class="font-mono text-text-muted">${x.source}</td><td class="font-mono">${x.resolved?'sim':'não'}</td></tr>`).join('')||'<tr><td colspan="8" class="text-text-muted py-4">sem histórico</td></tr>';
+  }catch(e){}
+}
+loadAlerts();setInterval(loadAlerts,15000);
+</script>
+{{end}}
