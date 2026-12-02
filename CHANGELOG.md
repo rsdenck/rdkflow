@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.2.0] - 2026-12-02
+
+### Added
+- install.sh: automated installer (dependency detection, Go build, systemd units, service user, config).
+- Operations doc: install/upgrade/uninstall procedure.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
