@@ -231,7 +231,13 @@ func main() {
 	mux.HandleFunc("/login", loginHandler)
 	mux.HandleFunc("/logout", func(w http.ResponseWriter, r *http.Request) { auth.ClearCookie(w); http.Redirect(w, r, "/login", http.StatusFound) })
 
-	// Shell + pages
+	// React SPA root - serve React app for client-side routing
+// All other routes (/overview, /flows, etc.) are registered above and take precedence
+mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	http.ServeFile(w, r, "/opt/rdk/frontend/public/index.html")
+})
+
+// Shell + pages
 	mux.HandleFunc("/overview", requireAuth(renderPage("overview", "Visão geral", rbac.PermViewDashboard)))
 	mux.HandleFunc("/flows", requireAuth(renderPage("flows", "Flows", rbac.PermViewFlows)))
 	mux.HandleFunc("/snmp", requireAuth(renderPage("snmp", "SNMP", rbac.PermViewSNMP)))
@@ -255,8 +261,7 @@ func main() {
 	mux.HandleFunc("/ddos-detection-policies", requireAuth(renderPage("ddos-detection-policies", "Detection Policies", rbac.PermViewAlerts)))
 	mux.HandleFunc("/ddos-incident-history", requireAuth(renderPage("ddos-incident-history", "Incident History", rbac.PermViewAlerts)))
 	mux.HandleFunc("/users", requireAuth(requirePerm(rbac.PermAdmin)(renderPage("users", "Usuários", rbac.PermAdmin))))
-	mux.HandleFunc("/", requireAuth(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/overview", http.StatusFound) }))
-
+	
 	// HTMX partials
 	mux.HandleFunc("/partial/overview", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "overview", nil) }))
 	mux.HandleFunc("/partial/flows", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "flows", nil) }))
