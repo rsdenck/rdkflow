@@ -204,9 +204,13 @@ func (s *Store) Explore(q, groupBy string, limit, minutes int) map[string]any {
 		b.Bytes += f.Bytes; b.Packets += f.Packets; b.Flows++
 		rows = append(rows, f)
 	}
-	out := make([]bucket, 0, len(buckets))
-	for _, b := range buckets { out = append(out, *b) }
-	sort.Slice(out, func(i, j int) bool { return out[i].Bytes > out[j].Bytes })
+	out := make([]map[string]any, 0, len(buckets))
+	for _, b := range buckets {
+		out = append(out, map[string]any{
+			"Key": b.Key, "Bytes": b.Bytes, "Packets": b.Packets, "Flows": b.Flows,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i]["Bytes"].(uint64) > out[j]["Bytes"].(uint64) })
 	if limit > 0 && len(out) > limit { out = out[:limit] }
 	return map[string]any{"window_minutes": minutes, "total": total, "groups": out, "rows": rows[:minInt(len(rows), limit)]}
 }

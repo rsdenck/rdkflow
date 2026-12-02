@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.8.0] - 2026-12-02
+
+### Added
+- Data Explorer CSV export (/api/explore?format=csv).
+- Store.Explore returns groups as []map[string]any for easier consumption.
+
 ## [1.7.0] - 2026-12-02
 
 ### Added

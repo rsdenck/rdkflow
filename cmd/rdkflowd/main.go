@@ -47,6 +47,13 @@ func strconvIface(v any) string {
 	}
 }
 
+func itoaU64(v uint64) string {
+	if v == 0 { return "0" }
+	var b []byte
+	for v > 0 { b = append([]byte{byte('0' + v%10)}, b...); v /= 10 }
+	return string(b)
+}
+
 func publish(subject string, v any) {
 	if nc == nil { return }
 	b, err := json.Marshal(v)
@@ -305,6 +312,16 @@ func main() {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 20 }
 		minutes, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if minutes == 0 { minutes = 60 }
 		res := st.Explore(q, groupBy, limit, minutes)
+		if r.URL.Query().Get("format") == "csv" {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-explore.csv")
+			w.Write([]byte("group,bytes,packets,flows\n"))
+			groups, _ := res["groups"].([]map[string]any)
+			for _, g := range groups {
+				w.Write([]byte(g["Key"].(string) + "," + itoaU64(g["Bytes"].(uint64)) + "," + itoaU64(g["Packets"].(uint64)) + "," + itoaU64(g["Flows"].(uint64)) + "\n"))
+			}
+			return
+		}
 		writeJSON(w, map[string]any{"ok": true, "query": q, "groupBy": groupBy, "result": res})
 	}))
 	mux.HandleFunc("/api/users", requireAuth(requirePerm(rbac.PermAdmin)(usersHandler)))
