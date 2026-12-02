@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.7.0] - 2026-12-02
+
+### Added
+- Devices page: time range selector, CSV export button.
+- /api/snmp supports minutes and format=csv parameters.
+- SNMP model: added Unit field.
+- Store.SNMPByTime method.
+
 ## [3.6.0] - 2026-12-02
 
 ### Added

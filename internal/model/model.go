@@ -31,6 +31,7 @@ type SNMPMetric struct {
 	OID       string    `json:"oid"`
 	Name      string    `json:"name"`
 	Value     float64   `json:"value"`
+	Unit      string    `json:"unit,omitempty"`
 }
 
 type Alert struct {

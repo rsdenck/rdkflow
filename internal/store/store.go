@@ -97,6 +97,21 @@ func (s *Store) AlertsByTime(minutes, limit int) []model.Alert {
 }
 func (s *Store) ResolveAlert(id string) bool { s.mu.Lock(); defer s.mu.Unlock(); for i := range s.alerts { if s.alerts[i].ID == id { s.alerts[i].Resolved = true; return true } }; return false }
 func (s *Store) Probes(limit int) []model.ProbeResult { s.mu.RLock(); defer s.mu.RUnlock(); if limit<=0||limit>len(s.probes){limit=len(s.probes)}; return revP(s.probes[len(s.probes)-limit:]) }
+func (s *Store) SNMPByTime(minutes, limit int) []model.SNMPMetric {
+	s.mu.RLock(); defer s.mu.RUnlock()
+	now := time.Now().UTC()
+	cutoff := now.Add(-time.Duration(minutes) * time.Minute)
+	var filtered []model.SNMPMetric
+	for _, m := range s.snmp {
+		if m.Timestamp.Before(cutoff) { continue }
+		filtered = append(filtered, m)
+	}
+	var rev []model.SNMPMetric
+	for i := len(filtered) - 1; i >= 0; i-- { rev = append(rev, filtered[i]) }
+	if limit > 0 && len(rev) > limit { rev = rev[:limit] }
+	return rev
+}
+
 func (s *Store) ProbesByTime(minutes, limit int) []model.ProbeResult {
 	s.mu.RLock(); defer s.mu.RUnlock()
 	now := time.Now().UTC()

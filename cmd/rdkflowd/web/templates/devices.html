@@ -5,6 +5,14 @@
       <h2 class="font-display text-xl font-bold">Devices (SNMP)</h2>
       <p class="text-text-sec text-sm">Inventário e estado de interfaces via rdkSNMP</p>
     </div>
+    <div class="flex items-center gap-2">
+      <select id="timerangeDevices" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1h</option><option value="360">6h</option><option value="1440">24h</option><option value="10080">7d</option>
+      </select>
+      <button onclick="exportDevicesCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+        <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
+      </button>
+    </div>
   </div>
 
   <div class="card p-4 overflow-x-auto">
@@ -24,12 +32,23 @@
 </div>
 
 <script>
-async function loadDevices(limit=50){
-  const r=await fetch(`/api/snmp?limit=${limit}`,{credentials:'same-origin'}).then(r=>r.json());
+let devicesLimit = 100;
+let devicesOffset = 0;
+let devicesMinutes = 60;
+
+async function loadDevices(){
+  const m=document.getElementById('timerangeDevices').value;
+  devicesMinutes=parseInt(m);
+  const r=await fetch(`/api/snmp?limit=${devicesLimit}&minutes=${m}`,{credentials:'same-origin'}).then(r=>r.json());
   const rows=r.snmp??[];
-  const html=rows.map(s=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono">${s.target}</td><td class="font-mono">${s.name}</td><td class="font-mono">${s.value.toFixed(2)}</td><td><span class="text-xs border border-[#27272d] px-1.5 py-0.5 rounded text-text-muted">${s.unit||''}</span></td><td class="font-mono text-text-muted">${s.timestamp}</td></tr>`).join('');
+  const html=rows.map(s=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${s.target}</td><td class="font-mono">${s.name}</td><td class="font-mono">${s.value.toFixed(2)}</td><td><span class="text-xs border border-[#27272d] px-1.5 py-0.5 rounded text-text-muted">${s.unit||''}</span></td><td class="font-mono text-text-muted">${s.timestamp}</td></tr>`).join('');
   document.getElementById('table-devices').innerHTML=html||'<tr><td colspan="5" class="text-text-muted py-4">sem dados SNMP</td></tr>';
 }
-loadDevices();setInterval(()=>loadDevices(),15000);
+function exportDevicesCSV(){
+  const m=document.getElementById('timerangeDevices').value;
+  window.location.href='/api/snmp?format=csv&limit=1000&minutes='+m;
+}
+document.getElementById('timerangeDevices').addEventListener('change',loadDevices);
+loadDevices();setInterval(loadDevices,15000);
 </script>
 {{end}}

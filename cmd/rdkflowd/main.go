@@ -309,7 +309,23 @@ func main() {
 	}))
 	mux.HandleFunc("/api/snmp", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
-		writeJSON(w, map[string]any{"ok": true, "snmp": st.SNMP(limit)})
+		minutes, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if minutes == 0 { minutes = 0 }
+		var snmp []model.SNMPMetric
+		if minutes > 0 {
+			snmp = st.SNMPByTime(minutes, limit)
+		} else {
+			snmp = st.SNMP(limit)
+		}
+		if r.URL.Query().Get("format") == "csv" {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-snmp.csv")
+			w.Write([]byte("timestamp,target,name,oid,value,unit\n"))
+			for _, m := range snmp {
+				w.Write([]byte(m.Timestamp.Format(time.RFC3339)+","+m.Target+","+m.Name+","+m.OID+","+strconv.FormatFloat(m.Value,'f',2,64)+","+m.Unit+"\n"))
+			}
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "snmp": snmp})
 	}))
 	mux.HandleFunc("/api/alerts", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
