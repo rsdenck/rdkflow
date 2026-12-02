@@ -23,7 +23,7 @@ This repository contains the initial Go implementation of the RDK engine and its
 | Component | Binary | Purpose | Default |
 |---|---|---|---|
 | rdkflowd | `cmd/rdkflowd` | Central API, aggregation store, web dashboard, ingestion endpoints | `:9500` |
-| rdkipfixd | `cmd/rdkipfixd` | UDP flow collector (NetFlow/IPFIX ingestion pipeline) | `:2055/udp` |
+| rdkipfixd | `cmd/rdkipfixd` | UDP flow collector (NetFlow v5/v9, IPFIX, sFlow baseline) | `:2055/:4739/:6343 udp` |
 | rdksnmpd | `cmd/rdksnmpd` | SNMP polling agent, metric ingestion | interval-based |
 | rdkpcapd | `cmd/rdkpcapd` | Packet capture collector using gopacket/libpcap | interface-based |
 
@@ -49,7 +49,7 @@ The RDK platform is aligned with the following Go/network ecosystem:
 
 Current implementation status in this repository:
 
-- Implemented: `rdkflowd`, `rdkipfixd` (NetFlow v5 parser baseline), `rdksnmpd`, `rdkpcapd` (gopacket/libpcap)
+- Implemented: `rdkflowd`, `rdkipfixd` (NetFlow v5, NetFlow v9 templates, IPFIX baseline, sFlow v5 detection), `rdksnmpd` (gosnmp), `rdkpcapd` (gopacket/libpcap), NATS publish hook
 - Planned/integration-ready: full NetFlow v9/IPFIX template handling, sFlow, NATS bus, goBGP routing intelligence, persistent storage, correlation engine
 
 ## Repository Structure
@@ -138,6 +138,7 @@ Base URL: `http://127.0.0.1:9500`
 |---|---|---|
 | GET | `/api/health` | Service health |
 | GET | `/api/stats` | Store/engine stats |
+| GET | `/api/aggregate?limit=10` | Top talkers/ports/protocols aggregation |
 | GET | `/api/flows?limit=100` | Recent flows |
 | GET | `/api/snmp?limit=100` | Recent SNMP metrics |
 | GET | `/api/alerts?limit=100` | Recent alerts |

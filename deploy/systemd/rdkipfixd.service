@@ -1,0 +1,11 @@
+[Unit]
+Description=rdkipfixd - RDK IPFIX/NetFlow Collector
+After=network.target rdkflowd.service
+[Service]
+Type=simple
+EnvironmentFile=/opt/rdk/configs/rdkflow.env
+ExecStart=/opt/rdk/bin/rdkipfixd
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
