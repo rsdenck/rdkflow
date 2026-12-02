@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.0.0] - 2026-12-02
+
+### Added
+- Flows page: CSV export button.
+- Major milestone: rdkFlow v3.0.0 - complete flow analytics platform with 11 frontend pages, 6 Go services, RBAC auth, LDAP login, DDoS detection, Docker/deployment, backup/export, benchmarks, CI.
+
 ## [2.9.0] - 2026-12-02
 
 ### Added

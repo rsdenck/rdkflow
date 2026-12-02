@@ -9,6 +9,9 @@
       <select id="limitFlows" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
         <option value="20">20</option><option value="50">50</option><option value="100">100</option>
       </select>
+      <button onclick="exportFlowsCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+        <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
+      </button>
     </div>
   </div>
 
@@ -53,5 +56,9 @@ function renderPagination(page,limit,total){
 }
 document.getElementById('limitFlows').addEventListener('change',()=>loadFlows(1,document.getElementById('limitFlows').value));
 loadFlows();
+function exportFlowsCSV(){
+  const limit=document.getElementById('limitFlows').value;
+  window.location.href='/api/flows?format=csv&limit='+limit+'&offset=0';
+}
 </script>
 {{end}}
