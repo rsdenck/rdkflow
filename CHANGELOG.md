@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.5.0] - 2026-12-02
+
+### Added
+- `internal/snmp`: SNMP delta engine with 32/64-bit counter rollover, bps/pps/utilization calculation, IF-MIB discovery.
+- `internal/alert`: alert engine with rules, thresholds, duration conditions, auto-resolution.
+- Prometheus `/metrics`, `/ready`, `/version` endpoints in `rdkflowd`.
+- `/api/timeseries` and `/api/toptalkers` historical aggregation endpoints.
+- Full sFlow v5 decoder (flow + counter samples), J-Flow and NetStream protocol aliases.
+- ClickHouse `EnsureSchema()` with MergeTree, partitioning, TTL.
+
+### Changed
+- `rdksnmpd` uses delta engine + gauges (ifSpeed/ifOperStatus).
+- All remote versioning via `gh` (GitHub CLI) as user `rsdenck` / `piptr@protonmail.com`.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

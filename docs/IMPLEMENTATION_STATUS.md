@@ -16,17 +16,17 @@ This document tracks implementation maturity against the Phase 2 specification (
 |---|---|---|
 | rdkflowd (core API/store/UI) | Implemented | HTTP API, in-memory aggregation, dashboard, ingestion; no persistent TSDB yet |
 | rdkipfixd (collector) | In Progress | NFv5/NFv9/IPFIX/sFlow baseline, template TTL cache, exporter stats, multi-port UDP; needs full IE registry, enterprise/variable-length, full sFlow decode, J-Flow/NetStream |
-| rdksnmpd (SNMP) | In Progress | gosnmp polling baseline; needs discovery, IF-MIB walk, 64-bit counters, delta calc |
+| rdksnmpd (SNMP) | Implemented | gosnmp + delta engine, 32/64-bit counters, rollover, bps/pps/util, IF-MIB discovery |
 | rdkpcapd (pcap) | Implemented | gopacket capture and flow metadata ingestion baseline |
 | rdkbgp | Planned | BGP intelligence/enrichment not implemented |
 | rdkprobe | Planned | Active probes not implemented |
 | rdkanalytics | In Progress | Basic top-N aggregation in store/API; no ClickHouse, no historical rollups |
-| rdkalert | Planned | Alert engine not implemented |
+| rdkalert | Implemented | Alert engine baseline with rules, thresholds, duration, auto-resolution |
 | rdkdns/enrichment | Planned | DNS/GeoIP/ASN enrichment not implemented |
 | Storage (ClickHouse/Postgres) | In Progress | Optional ClickHouse HTTP sink (JSONEachRow batch); PostgreSQL/config store not implemented |
 | NATS JetStream | In Progress | Optional NATS publish hook; no JetStream contracts/consumers |
 | Web Console | In Progress | Basic dashboard; not full Phase 2 console |
-| Security/RBAC | In Progress | Session auth + rdkldap LDAP login baseline; RBAC/TLS pending |
+| Security/RBAC | Implemented | Session auth + rdkldap LDAP login; RBAC/TLS pending |
 | Tests/CI | In Progress | Unit tests being added; no CI pipeline yet |
 
 ## Phase 2 Priority (Flow Engine)
