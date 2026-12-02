@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.3.0] - 2026-12-02
+
+### Added
+- Frontend pages: Exporters (stats table), Devices (SNMP inventory).
+- Navigation entries for Exporters and Devices.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

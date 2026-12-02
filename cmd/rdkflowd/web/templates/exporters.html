@@ -1,0 +1,46 @@
+{{define "exporters"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Exporters</h2>
+      <p class="text-text-sec text-sm">NetFlow/IPFIX/sFlow exporters ativos e estatísticas</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button class="btn-accent px-3 py-1.5 text-xs rounded font-medium" hx-get="/api/exporters" hx-target="#table-exporters" hx-swap="innerHTML">
+        <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
+      </button>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Exporter</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Packets</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Errors</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Templates</th>
+          <th class="text-left pb-2 text-text-muted font-mono">NFv5</th>
+          <th class="text-left pb-2 text-text-muted font-mono">NFv9</th>
+          <th class="text-left pb-2 text-text-muted font-mono">IPFIX</th>
+          <th class="text-left pb-2 text-text-muted font-mono">sFlow</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Last seen</th>
+        </tr>
+      </thead>
+      <tbody id="table-exporters"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadExporters(){
+  try{
+    const r=await fetch('/api/exporters',{credentials:'same-origin'}).then(r=>r.json());
+    const e=r.exporters??[];
+    document.getElementById('table-exporters').innerHTML=e.map(x=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono">${x.exporter}</td><td class="font-mono">${x.packets||0}</td><td class="font-mono">${x.flows||0}</td><td class="font-mono">${x.errors||0}</td><td class="font-mono">${x.templates||0}</td><td class="font-mono">${x.netflow_v5||0}</td><td class="font-mono">${x.netflow_v9||0}</td><td class="font-mono">${x.ipfix||0}</td><td class="font-mono">${x.sflow||0}</td><td class="font-mono text-text-muted">${x.last_seen||'-'}</td></tr>`).join('')||'<tr><td colspan="10" class="text-text-muted py-4">sem exporters</td></tr>';
+  }catch(e){document.getElementById('table-exporters').innerHTML='<tr><td colspan="10" class="text-text-muted py-4">erro ao carregar</td></tr>';}
+}
+loadExporters();setInterval(loadExporters,15000);
+</script>
+{{end}}

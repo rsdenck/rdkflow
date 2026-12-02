@@ -1,0 +1,35 @@
+{{define "devices"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Devices (SNMP)</h2>
+      <p class="text-text-sec text-sm">Inventário e estado de interfaces via rdkSNMP</p>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Target</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Metric</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Value</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Unit</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Time</th>
+        </tr>
+      </thead>
+      <tbody id="table-devices"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadDevices(limit=50){
+  const r=await fetch(`/api/snmp?limit=${limit}`,{credentials:'same-origin'}).then(r=>r.json());
+  const rows=r.snmp??[];
+  const html=rows.map(s=>`<tr class="border-b border-[#1f1f23]"><td class="font-mono">${s.target}</td><td class="font-mono">${s.name}</td><td class="font-mono">${s.value.toFixed(2)}</td><td><span class="text-xs border border-[#27272d] px-1.5 py-0.5 rounded text-text-muted">${s.unit||''}</span></td><td class="font-mono text-text-muted">${s.timestamp}</td></tr>`).join('');
+  document.getElementById('table-devices').innerHTML=html||'<tr><td colspan="5" class="text-text-muted py-4">sem dados SNMP</td></tr>';
+}
+loadDevices();setInterval(()=>loadDevices(),15000);
+</script>
+{{end}}

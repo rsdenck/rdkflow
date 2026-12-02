@@ -114,6 +114,8 @@ func pageData(r *http.Request, title string) map[string]any {
 		{"/bgp", "BGP", "mdi:transfer", r.URL.Path == "/bgp", rbac.PermViewBGP},
 		{"/conversations", "Conversations", "mdi:exchange", r.URL.Path == "/conversations", rbac.PermViewFlows},
 		{"/applications", "Applications", "mdi:application", r.URL.Path == "/applications", rbac.PermViewFlows},
+		{"/exporters", "Exporters", "mdi:server-network", r.URL.Path == "/exporters", rbac.PermViewSNMP},
+		{"/devices", "Devices", "mdi:router", r.URL.Path == "/devices", rbac.PermViewSNMP},
 		{"/users", "Usuários", "mdi:account-cog", r.URL.Path == "/users", rbac.PermAdmin},
 	}
 	filtered := []struct {
@@ -194,6 +196,8 @@ func main() {
 	mux.HandleFunc("/bgp", requireAuth(renderPage("bgp", "BGP", rbac.PermViewBGP)))
 	mux.HandleFunc("/conversations", requireAuth(renderPage("conversations", "Conversations", rbac.PermViewFlows)))
 	mux.HandleFunc("/applications", requireAuth(renderPage("applications", "Applications", rbac.PermViewFlows)))
+	mux.HandleFunc("/exporters", requireAuth(renderPage("exporters", "Exporters", rbac.PermViewSNMP)))
+	mux.HandleFunc("/devices", requireAuth(renderPage("devices", "Devices", rbac.PermViewSNMP)))
 	mux.HandleFunc("/users", requireAuth(requirePerm(rbac.PermAdmin)(renderPage("users", "Usuários", rbac.PermAdmin))))
 	mux.HandleFunc("/", requireAuth(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/overview", http.StatusFound) }))
 
@@ -207,6 +211,8 @@ func main() {
 	mux.HandleFunc("/partial/bgp", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "bgp", nil) }))
 	mux.HandleFunc("/partial/conversations", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "conversations", nil) }))
 	mux.HandleFunc("/partial/applications", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "applications", nil) }))
+	mux.HandleFunc("/partial/exporters", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "exporters", nil) }))
+	mux.HandleFunc("/partial/devices", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "devices", nil) }))
 
 	// Metrics / health / version
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
