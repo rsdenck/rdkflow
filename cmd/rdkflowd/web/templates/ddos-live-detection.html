@@ -18,15 +18,18 @@
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="card p-4">
       <h3 class="font-semibold text-text mb-4">PPS por segundo</h3>
-      <div id="ddos-live-pps" class="chart"></div>
+      <div id="ddos-live-pps" class="chart" style="height: 250px; border-radius: 8px;"></div>
+      <p class="text-text-xs text-text-sec mt-2">Último: <span id="ddos-live-pps-value">-</span> pacotes</p>
     </div>
     <div class="card p-4">
       <h3 class="font-semibold text-text mb-4">BPS por segundo</h3>
-      <div id="ddos-live-bps" class="chart"></div>
+      <div id="ddos-live-bps" class="chart" style="height: 250px; border-radius: 8px;"></div>
+      <p class="text-text-xs text-text-sec mt-2">Último: <span id="ddos-live-bps-value">-</span> bits</p>
     </div>
     <div class="card p-4">
       <h3 class="font-semibold text-text mb-4">Fluxos por segundo</h3>
-      <div id="ddos-live-flows" class="chart"></div>
+      <div id="ddos-live-flows" class="chart" style="height: 250px; border-radius: 8px;"></div>
+      <p class="text-text-xs text-text-sec mt-2">Último: <span id="ddos-live-flows-value">-</span> fluxos</p>
     </div>
   </div>
 
@@ -51,54 +54,132 @@
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script>
 let ddosLivePPS, ddosLiveBPS, ddosLiveFlows;
+let liveTimers = [];
 
 function initDDoSLiveCharts() {
+  // PPS Chart - Real-time line with data stream
   ddosLivePPS = echarts.init(document.getElementById('ddos-live-pps'));
   ddosLivePPS.setOption({
     backgroundColor: '#0f0f12',
     tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', boundaryGap: false, axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
-    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
-    series: [{ name: 'PPS', type: 'line', smooth: true, areaStyle: {}, color: '#ff6a00', data: [] }]
+    dataZoom: {
+      type: 'inside',
+      start: 0,
+      end: 100
+    },
+    xAxis: { type: 'category', boundaryGap: false, axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 10 } },
+    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 10 } },
+    grid: { left: 20, right: 20, bottom: 30, top: 20 },
+    series: [{
+      name: 'PPS',
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      areaStyle: { color: 'rgba(255, 106, 0, 0.1)' },
+      lineStyle: { width: 2, color: '#ff6a00' },
+      progressive: true,
+      progressiveThreshold: 10000,
+      data: []
+    }]
   });
 
+  // BPS Chart
   ddosLiveBPS = echarts.init(document.getElementById('ddos-live-bps'));
   ddosLiveBPS.setOption({
     backgroundColor: '#0f0f12',
     tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', boundaryGap: false, axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
-    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
-    series: [{ name: 'BPS', type: 'line', smooth: true, areaStyle: {}, color: '#22c55e', data: [] }]
+    dataZoom: { type: 'inside', start: 0, end: 100 },
+    xAxis: { type: 'category', boundaryGap: false, axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 10 } },
+    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 10 } },
+    grid: { left: 20, right: 20, bottom: 30, top: 20 },
+    series: [{
+      name: 'BPS',
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      areaStyle: { color: 'rgba(34, 197, 94, 0.1)' },
+      lineStyle: { width: 2, color: '#22c55e' },
+      progressive: true,
+      progressiveThreshold: 10000,
+      data: []
+    }]
   });
 
+  // Flows Chart
   ddosLiveFlows = echarts.init(document.getElementById('ddos-live-flows'));
   ddosLiveFlows.setOption({
     backgroundColor: '#0f0f12',
     tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', boundaryGap: false, axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
-    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 11 } },
-    series: [{ name: 'Flows', type: 'line', smooth: true, areaStyle: {}, color: '#f59e0b', data: [] }]
+    dataZoom: { type: 'inside', start: 0, end: 100 },
+    xAxis: { type: 'category', boundaryGap: false, axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 10 } },
+    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#27272d' } }, axisLabel: { color: '#71717a', fontSize: 10 } },
+    grid: { left: 20, right: 20, bottom: 30, top: 20 },
+    series: [{
+      name: 'Flows',
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      areaStyle: { color: 'rgba(59, 130, 246, 0.1)' },
+      lineStyle: { width: 2, color: '#3b82f6' },
+      progressive: true,
+      progressiveThreshold: 10000,
+      data: []
+    }]
   });
 }
 
-initDDoSLiveCharts();
+function updateDDoSLiveCharts(times, ppsData, bpsData, flowsData, recentDetections) {
+  // Update PPS chart
+  if (ddosLivePPS) {
+    ddosLivePPS.setOption({
+      xAxis: { data: times },
+      series: [{ data: ppsData }]
+    });
+    document.getElementById('ddos-live-pps-value').textContent = ppsData.length > 0 ? ppsData[ppsData.length - 1].toLocaleString() : '-';
+  }
 
-async function loadDDoSLive() {
+  // Update BPS chart
+  if (ddosLiveBPS) {
+    ddosLiveBPS.setOption({
+      xAxis: { data: times },
+      series: [{ data: bpsData }]
+    });
+    document.getElementById('ddos-live-bps-value').textContent = bpsData.length > 0 ? bpsData[bpsData.length - 1].toLocaleString() : '-';
+  }
+
+  // Update Flows chart
+  if (ddosLiveFlows) {
+    ddosLiveFlows.setOption({
+      xAxis: { data: times },
+      series: [{ data: flowsData }]
+    });
+    document.getElementById('ddos-live-flows-value').textContent = flowsData.length > 0 ? flowsData[flowsData.length - 1].toLocaleString() : '-';
+  }
+
+  // Update table
+  const tableBody = document.getElementById('ddos-live-table');
+  if (recentDetections && recentDetections.length > 0) {
+    tableBody.innerHTML = recentDetections.slice(-20).reverse().map(d => `
+      <tr class="border-b border-[#1f1f23]">
+        <td class="font-mono text-text-muted">${d.timestamp}</td>
+        <td class="font-mono ${d.severity && d.severity === 'critical' ? 'text-danger' : d.severity && d.severity === 'high' ? 'text-warning' : 'text-accent'}">${d.type}</td>
+        <td class="font-mono">${d.target || '-'}</td>
+        <td class="font-mono">${(d.pps || 0).toFixed(0)}</td>
+        <td class="font-mono">${(d.bps || 0).toFixed(0)}</td>
+        <td class="font-mono"><span class="status-badge ${d.confidence > 0.8 ? 'danger' : d.confidence > 0.5 ? 'warning' : 'info'}"><span class="status-dot"></span>${(d.confidence * 100).toFixed(0)}%</span></td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" class="text-text-muted py-4">sem detecções</td></tr>';
+  } else {
+    tableBody.innerHTML = '<tr><td colspan="6" class="text-text-muted py-4">sem detecções</td></tr>';
+  }
+}
+
+function loadDDoSLive() {
   try {
     const r = await fetch('/api/v1/ddos/detections', { credentials: 'same-origin' }).then(r => r.json());
     const dets = r.detections ?? [];
 
-    document.getElementById('ddos-live-table').innerHTML = dets.slice(-20).reverse().map(d => `
-      <tr class="border-b border-[#1f1f23]">
-        <td class="font-mono text-text-muted">${d.timestamp}</td>
-        <td class="font-mono">${d.type}</td>
-        <td class="font-mono">${d.target}</td>
-        <td class="font-mono">${d.pps?.toFixed(0) || '-'}</td>
-        <td class="font-mono">${d.bps?.toFixed(0) || '-'}</td>
-        <td class="font-mono">${(d.confidence * 100).toFixed(0)}%</td>
-      </tr>
-    `).join('') || '<tr><td colspan="6" class="text-text-muted py-4">sem detecções</td></tr>';
-
+    // Update tables
     const now = Date.now();
     const times = [];
     const ppsData = [];
@@ -119,20 +200,24 @@ async function loadDDoSLive() {
       flowsData[idx] = Math.max(flowsData[idx] || 0, d.flows || 0);
     });
 
+    updateDDoSLiveCharts(times, ppsData, bpsData, flowsData, dets);
+
+    // Auto-update charts with new data points
     if (ddosLivePPS) {
-      ddosLivePPS.setOption({ xAxis: { data: times }, series: [{ data: ppsData }] });
+      ddosLivePPS.addData([{ value: ppsData[ppsData.length - 1], name: times[times.length - 1] }]);
     }
     if (ddosLiveBPS) {
-      ddosLiveBPS.setOption({ xAxis: { data: times }, series: [{ data: bpsData }] });
+      ddosLiveBPS.addData([{ value: bpsData[bpsData.length - 1], name: times[times.length - 1] }]);
     }
     if (ddosLiveFlows) {
-      ddosLiveFlows.setOption({ xAxis: { data: times }, series: [{ data: flowsData }] });
+      ddosLiveFlows.addData([{ value: flowsData[flowsData.length - 1], name: times[times.length - 1] }]);
     }
   } catch (e) {
     console.error('Erro ao carregar DDoS live:', e);
   }
 }
 
+initDDoSLiveCharts();
 loadDDoSLive();
 setInterval(loadDDoSLive, 10000);
 </script>

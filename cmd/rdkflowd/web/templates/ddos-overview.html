@@ -57,11 +57,11 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <div class="card p-4">
       <h3 class="font-semibold text-text mb-4">Detecções por tipo</h3>
-      <div id="ddos-chart-types" class="chart"></div>
+      <div id="ddos-chart-types" class="chart" style="height: 300px; border-radius: 8px;"></div>
     </div>
     <div class="card p-4">
       <h3 class="font-semibold text-text mb-4">Detecções por severidade</h3>
-      <div id="ddos-chart-severity" class="chart"></div>
+      <div id="ddos-chart-severity" class="chart" style="height: 300px; border-radius: 8px;"></div>
     </div>
   </div>
 
@@ -89,88 +89,89 @@
 let ddosTypesChart, ddosSeverityChart;
 
 function initDDoSCharts() {
+  // Chart: Detecções por tipo - Pie chart with donut style
   ddosTypesChart = echarts.init(document.getElementById('ddos-chart-types'));
   ddosTypesChart.setOption({
     backgroundColor: '#0f0f12',
-    tooltip: { trigger: 'item' },
-    legend: { bottom: 0, textStyle: { color: '#71717a', fontSize: 11 } },
+    tooltip: { trigger: 'item', formatter: '{a} <br/>{b}: {c} ({d}%)' },
+    legend: {
+      bottom: 0,
+      textStyle: { color: '#71717a', fontSize: 11 },
+      orient: 'horizontal',
+      padding: [0, 0, 8, 0]
+    },
     series: [{
       name: 'Detecções por tipo',
       type: 'pie',
-      radius: ['40%', '70%'],
+      radius: ['50%', '70%'],
       avoidLabelOverlap: false,
-      label: { show: false },
-      labelLine: { show: false },
-      data: [{ value: 100, name: 'Sem dados' }],
-      color: ['#ff6a00', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6']
+      label: {
+        show: true,
+        formatter: '{b}: {c} ({d}%)',
+        fontSize: 11,
+        color: '#f4f4f5'
+      },
+      labelLine: { show: true, length: 8, lineStyle: { color: '#71717a' } },
+      data: [],
+      itemStyle: {
+        borderRadius: 4,
+        exclude: []
+      }
     }]
   });
 
+  // Chart: Detecções por severidade - Bar chart with gradient
   ddosSeverityChart = echarts.init(document.getElementById('ddos-chart-severity'));
   ddosSeverityChart.setOption({
     backgroundColor: '#0f0f12',
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    dataZoom: {
+      type: 'inside',
+      start: 0,
+      end: 100
+    },
     grid: { left: 30, right: 20, bottom: 80, top: 40 },
     xAxis: { type: 'category', axisLabel: { color: '#71717a', fontSize: 11 }, axisLine: { lineStyle: { color: '#27272d' } } },
     yAxis: { type: 'value', axisLabel: { color: '#71717a', fontSize: 11 }, axisLine: { lineStyle: { color: '#27272d' } } },
     series: [{
       name: 'Detecções',
       type: 'bar',
-      itemStyle: { color: '#ff6a00' },
+      barWidth: '60%',
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#ff6a00' },
+          { offset: 1, color: '#e55a00' }
+        ])
+      },
       data: []
     }]
   });
 }
 
-initDDoSCharts();
-
-async function loadDDoSOverview() {
-  const m = document.getElementById('ddos-timerange').value;
-  try {
-    const r = await fetch('/api/v1/ddos/overview', { credentials: 'same-origin' }).then(r => r.json());
-    
-    document.getElementById('ddos-active-incidents').textContent = r.active_incidents ?? 0;
-    document.getElementById('ddos-total-detections').textContent = r.total_detections ?? 0;
-    document.getElementById('ddos-events-processed').textContent = r.metrics?.events_processed_total ?? 0;
-    document.getElementById('ddos-engine-status').textContent = r.running ? 'Ativo' : 'Inativo';
-    document.getElementById('ddos-engine-status').className = r.running ? 'text-2xl font-bold text-success' : 'text-2xl font-bold text-danger';
-
-    const types = r.type_distribution ?? {};
-    const severities = r.severity_distribution ?? {};
-
-    if (ddosTypesChart) {
-      ddosTypesChart.setOption({
-        series: [{
-          data: Object.entries(types).map(([k, v]) => ({ value: v, name: k }))
-        }]
-      });
-    }
-
-    if (ddosSeverityChart) {
-      ddosSeverityChart.setOption({
-        xAxis: { data: Object.keys(severities) },
-        series: [{ data: Object.values(severities) }]
-      });
-    }
-
-    const recent = r.recent_detections ?? [];
-    document.getElementById('ddos-table-detections').innerHTML = recent.map(d => `
-      <tr class="border-b border-[#1f1f23]">
-        <td class="font-mono text-text-muted">${d.timestamp}</td>
-        <td class="font-mono">${d.type}</td>
-        <td class="font-mono ${d.severity === 'critical' ? 'text-danger' : d.severity === 'high' ? 'text-warning' : 'text-accent'}">${d.severity}</td>
-        <td class="font-mono">${d.target}</td>
-        <td class="font-mono">${d.source || '-'}</td>
-        <td class="font-mono">${d.packets}</td>
-        <td class="font-mono">${d.pps?.toFixed(0) || '-'}</td>
-      </tr>
-    `).join('') || '<tr><td colspan="7" class="text-text-muted py-4">sem detecções</td></tr>';
-  } catch (e) {
-    console.error('Erro ao carregar DDoS overview:', e);
+function renderDDoSTypeChart(types) {
+  if (ddosTypesChart) {
+    const data = Object.entries(types || {}).map(([k, v]) => ({
+      value: v,
+      name: k.replace(/_/g, ' ')
+    }));
+    ddosTypesChart.setOption({
+      series: [{
+        data: data.length > 0 ? data : [{ value: 100, name: 'Sem dados' }]
+      }]
+    });
   }
 }
 
-loadDDoSOverview();
-setInterval(loadDDoSOverview, 15000);
+function renderDDoSSeverityChart(severities) {
+  if (ddosSeverityChart) {
+    const data = severities || {};
+    ddosSeverityChart.setOption({
+      xAxis: { data: Object.keys(data) },
+      series: [{ data: Object.values(data) }]
+    });
+  }
+}
+
+function initDDoSCharts();
 </script>
 {{end}}

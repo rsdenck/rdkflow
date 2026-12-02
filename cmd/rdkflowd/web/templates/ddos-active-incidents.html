@@ -12,7 +12,24 @@
     </div>
   </div>
 
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Incidentes por tipo</h3>
+      <div id="ddos-incidents-types" class="chart" style="height: 280px; border-radius: 8px;"></div>
+      <p class="text-text-xs text-text-sec mt-2">Total: <span id="ddos-incidents-total">0</span> incidentes ativos</p>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Incidentes por gravidade</h3>
+      <div id="ddos-incidents-severity" class="chart" style="height: 280px; border-radius: 8px;"></div>
+    </div>
+    <div class="card p-4">
+      <h3 class="font-semibold text-text mb-4">Tempo de exposição</h3>
+      <div id="ddos-incidents-duration" class="chart" style="height: 280px; border-radius: 8px;"></div>
+    </div>
+  </div>
+
   <div class="card p-4 overflow-x-auto">
+    <h3 class="font-semibold text-text mb-4">Lista de incidentes ativos</h3>
     <table class="w-full text-sm">
       <thead>
         <tr class="border-b border-[#1f1f23]">
@@ -34,31 +51,132 @@
 
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script>
-async function loadDDoSIncidents() {
-  try {
-    const r = await fetch('/api/v1/ddos/incidents', { credentials: 'same-origin' }).then(r => r.json());
-    const incidents = r.incidents ?? [];
-    const active = incidents.filter(i => !i.resolved);
+let ddosIncidentsTypesChart, ddosIncidentsSeverityChart, ddosIncidentsDurationChart;
 
-    document.getElementById('ddos-incidents-table').innerHTML = active.map(inc => `
-      <tr class="border-b border-[#1f1f23]">
-        <td class="font-mono text-text-muted">${inc.id}</td>
-        <td class="font-mono">${inc.type}</td>
-        <td class="font-mono ${inc.severity === 'critical' ? 'text-danger' : inc.severity === 'high' ? 'text-warning' : 'text-accent'}">${inc.severity}</td>
-        <td class="font-mono">${(inc.confidence * 100).toFixed(0)}%</td>
-        <td class="font-mono">${inc.target}</td>
-        <td class="font-mono text-text-muted">${inc.first_seen}</td>
-        <td class="font-mono">${Math.round((inc.last_seen - inc.first_seen) / 1000)}s</td>
-        <td class="font-mono">${inc.status}</td>
-        <td><button class="text-xs border border-[#ff6a00] px-2 py-1 rounded text-accent hover:bg-[#2a1a0e]">Ver detalhes</button></td>
-      </tr>
-    `).join('') || '<tr><td colspan="9" class="text-text-muted py-4">sem incidentes ativos</td></tr>';
-  } catch (e) {
-    console.error('Erro ao carregar incidentes:', e);
+function initDDoSIncidentsCharts() {
+  // Chart: Incidentos por tipo - Donut
+  ddosIncidentsTypesChart = echarts.init(document.getElementById('ddos-incidents-types'));
+  ddosIncidentsTypesChart.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'item', formatter: '{a} <br/>{b}: {c} ({d}%)' },
+    legend: {
+      bottom: 0,
+      textStyle: { color: '#71717a', fontSize: 11 },
+      orient: 'horizontal'
+    },
+    series: [{
+      name: 'Incidentes por tipo',
+      type: 'pie',
+      radius: ['55%', '75%'],
+      avoidLabelOverlap: false,
+      label: {
+        show: true,
+        formatter: '{b}: {c} ({d}%)',
+        fontSize: 11,
+        color: '#f4f4f5'
+      },
+      labelLine: { show: true, length: 6, lineStyle: { color: '#71717a' } },
+      data: []
+    }]
+  });
+
+  // Chart: Severidade - Bar
+  ddosIncidentsSeverityChart = echarts.init(document.getElementById('ddos-incidents-severity'));
+  ddosIncidentsSeverityChart.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'axis' },
+    grid: { left: 30, right: 20, bottom: 80, top: 40 },
+    xAxis: { type: 'category', axisLabel: { color: '#71717a', fontSize: 11 }, axisLine: { lineStyle: { color: '#27272d' } } },
+    yAxis: { type: 'value', axisLabel: { color: '#71717a', fontSize: 11 }, axisLine: { lineStyle: { color: '#27272d' } } },
+    series: [{
+      name: 'Incidentes',
+      type: 'bar',
+      barWidth: '50%',
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#ef4444' },
+          { offset: 1, color: '#f87171' }
+        ])
+      },
+      data: []
+    }]
+  });
+
+  // Chart: Tempo de duração - Progress bar style using custom visual
+  ddosIncidentsDurationChart = echarts.init(document.getElementById('ddos-incidents-duration'));
+  ddosIncidentsDurationChart.setOption({
+    backgroundColor: '#0f0f12',
+    tooltip: { trigger: 'item' },
+    radar: {
+      indicator: [
+        { name: 'Menor de 5min', max: 1 },
+        { name: '5min - 30min', max: 1 },
+        { name: '30min - 2h', max: 1 },
+        { name: '2h - 8h', max: 1 },
+        { name: 'Mais de 8h', max: 1 }
+      ],
+      startAngle: -90,
+      radius: '75%',
+      itemSize: 12,
+      text: { color: '#71717a' },
+      item: { color: '#ff6a00' }
+    },
+    series: [{
+      type: 'radar',
+      data: [{}]
+    }]
+  });
+}
+
+function renderDDoSIncidentsTypes(types) {
+  if (ddosIncidentsTypesChart) {
+    const data = types || {};
+    const formatted = Object.entries(data).map(([k, v]) => ({
+      value: v,
+      name: k.replace(/_/g, ' ')
+    }));
+    ddosIncidentsTypesChart.setOption({ series: [{ data: formatted.length > 0 ? formatted : [{ value: 1, name: 'Sem incidentes' }] }] });
   }
 }
 
-loadDDoSIncidents();
-setInterval(loadDDoSIncidents, 15000);
+function renderDDoSIncidentsSeverity(severities) {
+  if (ddosIncidentsSeverityChart) {
+    const data = severities || {};
+    ddosIncidentsSeverityChart.setOption({
+      xAxis: { data: Object.keys(data) },
+      series: [{ data: Object.values(data) }]
+    });
+  }
+}
+
+function renderDDoSIncidentsDuration(durations) {
+  if (ddosIncidentsDurationChart) {
+    const categories = ['< 5min', '5-30min', '30min-2h', '2-8h', '> 8h'];
+    const data = durations || { '< 5min': 0, '5-30min': 0, '30min-2h': 0, '2-8h': 0, '> 8h': 0 };
+    
+    // Map durations to categories
+    const mappedData = categories.map(cat => {
+      const min = parseInt(cat.split('-')[0] || '0');
+      const max = parseInt(cat.split('-')[1] || '999');
+      let count = 0;
+      for (const [catName, val] of Object.entries(data)) {
+        const [cmin, cmax] = catName.replace('>', '').replace('<', '').split('-').map(Number);
+        if ((min === undefined || min <= val) && (max === undefined || val <= max)) {
+          count++;
+        }
+      }
+      return count;
+    });
+    
+    ddosIncidentsDurationChart.setOption({
+      radar: {
+        indicator: categories.map((_, i) => ({ name: categories[i], max: 1 })),
+        series: [{ data: [{ value: mappedData }] }]
+      }
+    });
+  }
+}
+
+function initDDoSIncidentsCharts();
 </script>
 {{end}}
