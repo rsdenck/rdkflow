@@ -14,6 +14,15 @@ type Flow struct {
 	Packets   uint64    `json:"packets"`
 	Exporter  string    `json:"exporter"`
 	Protocol  string    `json:"protocol"`
+
+	// Normalized enrichment fields
+	NextHop  string `json:"next_hop,omitempty"`
+	InputIf  uint32 `json:"input_if,omitempty"`
+	OutputIf uint32 `json:"output_if,omitempty"`
+	TCPFlags uint8  `json:"tcp_flags,omitempty"`
+	ToS      uint8  `json:"tos,omitempty"`
+	SrcAS    uint32 `json:"src_as,omitempty"`
+	DstAS    uint32 `json:"dst_as,omitempty"`
 }
 
 type SNMPMetric struct {
@@ -25,10 +34,10 @@ type SNMPMetric struct {
 }
 
 type Alert struct {
-	ID        string    `json:"id"`
-	Timestamp time.Time `json:"timestamp"`
-	Severity  string    `json:"severity"`
-	Source    string    `json:"source"`
-	Message   string    `json:"message"`
+	ID        string         `json:"id"`
+	Timestamp time.Time      `json:"timestamp"`
+	Severity  string         `json:"severity"`
+	Source    string         `json:"source"`
+	Message   string         `json:"message"`
 	Meta      map[string]any `json:"meta,omitempty"`
 }

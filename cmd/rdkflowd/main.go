@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -10,11 +11,13 @@ import (
 
 	"github.com/nats-io/nats.go"
 	"rdkflow/internal/model"
+	"rdkflow/internal/storage"
 	"rdkflow/internal/store"
 )
 
 var st = store.New()
 var nc *nats.Conn
+var chSink *storage.ClickHouseSink
 
 func publish(subject string, v any) {
 	if nc == nil { return }
@@ -35,6 +38,10 @@ func main() {
 		nc, err = nats.Connect(nurl, nats.Name("rdkflowd"))
 		if err != nil { log.Printf("nats connect error: %v", err) } else { log.Printf("nats connected: %s", nurl) }
 	}
+	if chURL := os.Getenv("RDK_CLICKHOUSE_URL"); chURL != "" {
+		chSink = storage.NewClickHouse(chURL, os.Getenv("RDK_CLICKHOUSE_TABLE"))
+		log.Printf("clickhouse sink enabled: %s", chURL)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": true, "service": "rdkflowd", "ts": time.Now().UTC()})
@@ -43,6 +50,15 @@ func main() {
 	mux.HandleFunc("/api/aggregate", func(w http.ResponseWriter, r *http.Request) {
 		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
 		writeJSON(w, map[string]any{"ok": true, "aggregate": st.Aggregate(n)})
+	})
+	mux.HandleFunc("/api/exporters", func(w http.ResponseWriter, r *http.Request) {
+		url := os.Getenv("RDKIPFIX_STATS_URL")
+		if url == "" { url = "http://127.0.0.1:9502/api/exporters" }
+		resp, err := http.Get(url)
+		if err != nil { writeJSON(w, map[string]any{"ok": false, "error": err.Error()}); return }
+		defer resp.Body.Close()
+		w.Header().Set("Content-Type", "application/json")
+		io.Copy(w, resp.Body)
 	})
 	mux.HandleFunc("/api/flows", func(w http.ResponseWriter, r *http.Request) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit")); if limit == 0 { limit = 100 }
@@ -61,7 +77,17 @@ func main() {
 		var f model.Flow
 		if err := json.NewDecoder(r.Body).Decode(&f); err != nil { http.Error(w, err.Error(), 400); return }
 		if f.Timestamp.IsZero() { f.Timestamp = time.Now().UTC() }
-		st.AddFlow(f); publish("rdk.flow", f); writeJSON(w, map[string]any{"ok": true})
+		st.AddFlow(f); publish("rdk.flow", f); if chSink != nil { chSink.Add(f) }; writeJSON(w, map[string]any{"ok": true})
+	})
+	mux.HandleFunc("/api/ingest/flows", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost { http.Error(w, "method", 405); return }
+		var flows []model.Flow
+		if err := json.NewDecoder(r.Body).Decode(&flows); err != nil { http.Error(w, err.Error(), 400); return }
+		for i := range flows {
+			if flows[i].Timestamp.IsZero() { flows[i].Timestamp = time.Now().UTC() }
+			st.AddFlow(flows[i]); publish("rdk.flow", flows[i]); if chSink != nil { chSink.Add(flows[i]) }
+		}
+		writeJSON(w, map[string]any{"ok": true, "count": len(flows)})
 	})
 	mux.HandleFunc("/api/ingest/snmp", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost { http.Error(w, "method", 405); return }

@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.0] - 2026-12-02
+
+### Added
+- `internal/collector/collector.go`: unified collector with NFv5, NFv9, IPFIX, sFlow v5 parsing, template cache with TTL, and exporter statistics.
+- Exporter stats endpoint in `rdkipfixd` (`RDKIPFIX_STATS_ADDR`, default `127.0.0.1:9502`) and proxy `/api/exporters` in `rdkflowd`.
+- Batch flow ingestion endpoint `POST /api/ingest/flows` in `rdkflowd`.
+- Optional ClickHouse sink (`RDK_CLICKHOUSE_URL`, `RDK_CLICKHOUSE_TABLE`) with batched JSONEachRow inserts.
+- Collector unit tests for NFv9 and IPFIX template/data parsing.
+- Normalized flow fields: `next_hop`, `input_if`, `output_if`, `tcp_flags`, `tos`, `src_as`, `dst_as`.
+
+### Changed
+- `rdkipfixd` refactored to use shared collector engine; multi-port listeners and exporter stats.
+- `rdkpcapd` switched to batched ingest and persistent HTTP client to avoid ephemeral port exhaustion.
+
+### Fixed
+- rdkpcapd per-packet HTTP posting causing TIME_WAIT/ephemeral port exhaustion.
+
 ## [0.2.1] - 2026-12-02
 
 ### Added

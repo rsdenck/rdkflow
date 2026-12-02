@@ -15,7 +15,7 @@ This document tracks implementation maturity against the Phase 2 specification (
 | Component | Status | Notes |
 |---|---|---|
 | rdkflowd (core API/store/UI) | Implemented | HTTP API, in-memory aggregation, dashboard, ingestion; no persistent TSDB yet |
-| rdkipfixd (collector) | In Progress | NFv5 (tested), NFv9 template baseline, IPFIX baseline, sFlow v5 detection; needs full template lifecycle, IE registry, enterprise fields |
+| rdkipfixd (collector) | In Progress | NFv5/NFv9/IPFIX/sFlow baseline, template TTL cache, exporter stats, multi-port UDP; needs full IE registry, enterprise/variable-length, full sFlow decode, J-Flow/NetStream |
 | rdksnmpd (SNMP) | In Progress | gosnmp polling baseline; needs discovery, IF-MIB walk, 64-bit counters, delta calc |
 | rdkpcapd (pcap) | Implemented | gopacket capture and flow metadata ingestion baseline |
 | rdkbgp | Planned | BGP intelligence/enrichment not implemented |
@@ -23,7 +23,7 @@ This document tracks implementation maturity against the Phase 2 specification (
 | rdkanalytics | In Progress | Basic top-N aggregation in store/API; no ClickHouse, no historical rollups |
 | rdkalert | Planned | Alert engine not implemented |
 | rdkdns/enrichment | Planned | DNS/GeoIP/ASN enrichment not implemented |
-| Storage (ClickHouse/Postgres) | Planned | In-memory store only |
+| Storage (ClickHouse/Postgres) | In Progress | Optional ClickHouse HTTP sink (JSONEachRow batch); PostgreSQL/config store not implemented |
 | NATS JetStream | In Progress | Optional NATS publish hook; no JetStream contracts/consumers |
 | Web Console | In Progress | Basic dashboard; not full Phase 2 console |
 | Security/RBAC | Planned | No auth/RBAC/TLS yet |
@@ -32,15 +32,15 @@ This document tracks implementation maturity against the Phase 2 specification (
 ## Phase 2 Priority (Flow Engine)
 
 - [x] NetFlow v5 decoder (unit tested)
-- [x] NetFlow v9 template cache baseline
-- [x] IPFIX template cache baseline
+- [x] NetFlow v9 template cache baseline (TTL, tests)
+- [x] IPFIX template cache baseline (TTL, tests)
 - [x] sFlow v5 detection/listener
 - [x] Multi-port UDP listeners
 - [x] Normalized flow ingestion model
-- [ ] NetFlow v9 options/templates expiration/refresh semantics
+- [x] Template TTL expiration baseline (refresh/option templates pending)
 - [ ] IPFIX enterprise information elements and variable-length fields
 - [ ] Full sFlow sampled record decoding
 - [ ] J-Flow / NetStream decoders
-- [ ] Exporter registry/statistics/drops
-- [ ] ClickHouse persistence and batch inserts
+- [x] Exporter statistics baseline (packets/flows/errors/templates/protocol counters)
+- [x] ClickHouse sink baseline (optional, batch JSONEachRow)
 - [ ] Decoder/normalization test fixtures and benchmarks
