@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+## [0.2.1] - 2026-12-02
+
+### Added
+- `internal/collector` package with testable NetFlow v5 parser.
+- Unit tests for NetFlow v5 decoder (`internal/collector/netflow_v5_test.go`).
+- `docs/IMPLEMENTATION_STATUS.md` tracking Phase 2 maturity.
+- `CHANGELOG.md` and full project versioning.
+
+### Changed
+- `rdkipfixd` refactored to use shared `internal/model.Flow` and `internal/collector` parser.
+- Multi-port collector config fixed (`RDKIPFIX_LISTEN=:2055,:4739,:6343`).
+
+## [0.2.0] - 2026-12-02
+
+### Added
+- NetFlow v9 template-based parsing baseline in `rdkipfixd`.
+- IPFIX (v10) template-based parsing baseline in `rdkipfixd`.
+- sFlow v5 datagram detection baseline on UDP 6343.
+- Multi-port collector listener support (`:2055,:4739,:6343`).
+- Flow aggregation API endpoint: `GET /api/aggregate`.
+- `rdksnmpd` migrated to `gosnmp` for native SNMP polling.
+- Optional NATS publish hook in `rdkflowd` (`RDK_NATS_URL`).
+- Deployment systemd units under `deploy/systemd/`.
+- `Makefile` and `VERSION` file.
+
+### Changed
+- Store aggregation includes top source/destination/protocol/ports and totals.
+- SELinux guidance: service binaries require appropriate execution context; permissive mode validated in development.
+
+## [0.1.0] - 2026-12-02
+
+### Added
+- Initial RDKFLOW engine skeleton in Go.
+- `rdkflowd`: API, in-memory store, dashboard, ingestion endpoints.
+- `rdkipfixd`: NetFlow v5 UDP collector baseline.
+- `rdksnmpd`: SNMP polling baseline.
+- `rdkpcapd`: gopacket/libpcap capture agent baseline.
+- Base README, config, and systemd service definitions.

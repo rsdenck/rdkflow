@@ -12,28 +12,18 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"rdkflow/internal/collector"
+	"rdkflow/internal/model"
 )
 
-type Flow struct {
-	ID        string    `json:"id"`
-	Timestamp time.Time `json:"timestamp"`
-	SrcAddr   string    `json:"src_addr"`
-	DstAddr   string    `json:"dst_addr"`
-	SrcPort   uint16    `json:"src_port"`
-	DstPort   uint16    `json:"dst_port"`
-	Proto     uint8     `json:"proto"`
-	Bytes     uint64    `json:"bytes"`
-	Packets   uint64    `json:"packets"`
-	Exporter  string    `json:"exporter"`
-	Protocol  string    `json:"protocol"`
-}
 
 type templateKey struct { exporter string; sourceID uint32; templateID uint16 }
 type templateField struct { Type uint16; Length uint16 }
 var tplMu sync.RWMutex
 var templates = map[templateKey][]templateField{}
 
-func postFlow(endpoint string, f Flow) {
+func postFlow(endpoint string, f model.Flow) {
 	b, _ := json.Marshal(f)
 	req, _ := http.NewRequest("POST", endpoint, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
@@ -53,21 +43,6 @@ func u(b []byte) uint64 {
 	case 4: return uint64(binary.BigEndian.Uint32(b))
 	case 8: return binary.BigEndian.Uint64(b)
 	default: return 0
-	}
-}
-
-func parseNF5(data []byte, exporter string, endpoint string) {
-	if len(data) < 24 || binary.BigEndian.Uint16(data[0:2]) != 5 { return }
-	count := int(binary.BigEndian.Uint16(data[2:4]))
-	for i := 0; i < count && 24+i*48+48 <= len(data); i++ {
-		r := data[24+i*48:]
-		postFlow(endpoint, Flow{
-			ID: fmt.Sprintf("%d-%d", time.Now().UnixNano(), i), Timestamp: time.Now().UTC(),
-			SrcAddr: net.IP(r[0:4]).String(), DstAddr: net.IP(r[4:8]).String(),
-			SrcPort: binary.BigEndian.Uint16(r[32:34]), DstPort: binary.BigEndian.Uint16(r[34:36]),
-			Proto: r[38], Packets: uint64(binary.BigEndian.Uint32(r[16:20])), Bytes: uint64(binary.BigEndian.Uint32(r[20:24])),
-			Exporter: exporter, Protocol: "netflow-v5",
-		})
 	}
 }
 
@@ -94,7 +69,7 @@ func parseNF9(data []byte, exporter string, endpoint string) {
 				recLen := 0; for _,f := range fields { recLen += int(f.Length) }
 				if recLen > 0 {
 					for p := 0; p+recLen <= len(body); p += recLen {
-						f := Flow{ID: fmt.Sprintf("%d-%d", time.Now().UnixNano(), p), Timestamp: time.Now().UTC(), Exporter: exporter, Protocol: "netflow-v9"}
+						f := model.Flow{ID: fmt.Sprintf("%d-%d", time.Now().UnixNano(), p), Timestamp: time.Now().UTC(), Exporter: exporter, Protocol: "netflow-v9"}
 						cur := p
 						for _,tf := range fields {
 							l := int(tf.Length); if cur+l > len(body) { break }
@@ -148,7 +123,7 @@ func parseIPFIX(data []byte, exporter string, endpoint string) {
 				recLen := 0; for _,f := range fields { recLen += int(f.Length) }
 				if recLen > 0 {
 					for p := 0; p+recLen <= len(body); p += recLen {
-						f := Flow{ID: fmt.Sprintf("%d-%d", time.Now().UnixNano(), p), Timestamp: time.Now().UTC(), Exporter: exporter, Protocol: "ipfix"}
+						f := model.Flow{ID: fmt.Sprintf("%d-%d", time.Now().UnixNano(), p), Timestamp: time.Now().UTC(), Exporter: exporter, Protocol: "ipfix"}
 						cur := p
 						for _,tf := range fields {
 							l := int(tf.Length); if cur+l > len(body) || l<=0 { break }
@@ -188,13 +163,13 @@ func listenUDP(addr, endpoint string) {
 		version := binary.BigEndian.Uint16(data[0:2])
 		exporter := raddr.String()
 		switch version {
-		case 5: parseNF5(data, exporter, endpoint)
+		case 5: for _,f := range collector.ParseNetFlowV5(data, exporter) { postFlow(endpoint, f) }
 		case 9: parseNF9(data, exporter, endpoint)
 		case 10: parseIPFIX(data, exporter, endpoint)
 		default:
 			// sFlow v5 often starts with version 0x00000005 in 4 bytes; basic mark
 			if len(data)>=4 && binary.BigEndian.Uint32(data[0:4]) == 5 {
-				postFlow(endpoint, Flow{ID: fmt.Sprintf("%d", time.Now().UnixNano()), Timestamp: time.Now().UTC(), Exporter: exporter, Protocol: "sflow-v5", Bytes: uint64(len(data)), Packets: 1})
+				postFlow(endpoint, model.Flow{ID: fmt.Sprintf("%d", time.Now().UnixNano()), Timestamp: time.Now().UTC(), Exporter: exporter, Protocol: "sflow-v5", Bytes: uint64(len(data)), Packets: 1})
 			}
 		}
 	}
