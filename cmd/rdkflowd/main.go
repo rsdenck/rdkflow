@@ -17,6 +17,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"rdkflow/internal/alert"
 	"rdkflow/internal/auth"
+	"rdkflow/internal/ddos"
 	"rdkflow/internal/model"
 	"rdkflow/internal/rbac"
 	"rdkflow/internal/rdkldap"
@@ -32,6 +33,7 @@ var (
 	nc      *nats.Conn
 	chSink  *storage.ClickHouseSink
 	ale     = alert.New()
+	ddosEng = ddos.New()
 	tpl     *template.Template
 	rbacMgr = rbac.New()
 )
@@ -277,6 +279,7 @@ func main() {
 	}))
 	mux.HandleFunc("/api/alerts-active", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "alerts": ale.Active()}) }))
 	mux.HandleFunc("/api/alert-rules", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "rules": ale.Rules()}) }))
+	mux.HandleFunc("/api/ddos/detections", requireAuth(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]any{"ok": true, "detections": ddosEng.List()}) }))
 	mux.HandleFunc("/api/timeseries", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
 		writeJSON(w, map[string]any{"ok": true, "timeseries": st.TimeSeries(m)})
@@ -420,7 +423,7 @@ func ingestFlowHandler(w http.ResponseWriter, r *http.Request) {
 	var f model.Flow
 	if err := json.NewDecoder(r.Body).Decode(&f); err != nil { http.Error(w, err.Error(), 400); return }
 	if f.Timestamp.IsZero() { f.Timestamp = time.Now().UTC() }
-	st.AddFlow(f); publish("rdk.flow", f); if chSink != nil { chSink.Add(f) }; ale.Evaluate("bps", float64(f.Bytes), f.SrcAddr); writeJSON(w, map[string]any{"ok": true})
+	st.AddFlow(f); publish("rdk.flow", f); if chSink != nil { chSink.Add(f) }; ale.Evaluate("bps", float64(f.Bytes), f.SrcAddr); ddosEng.Evaluate(f.SrcAddr, f.DstAddr, f.DstPort, f.Proto, f.Packets, f.Bytes, f.Timestamp); writeJSON(w, map[string]any{"ok": true})
 }
 
 func ingestFlowsHandler(w http.ResponseWriter, r *http.Request) {

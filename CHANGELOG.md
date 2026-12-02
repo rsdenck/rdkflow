@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.6.0] - 2026-12-02
+
+### Added
+- DDoS/anomaly detection engine (internal/ddos): UDP/TCP/ICMP flood detection, traffic amplification.
+- /api/ddos/detections endpoint.
+- DDoS evaluation integrated into flow ingestion pipeline.
+
 ## [1.5.0] - 2026-12-02
 
 ### Added
