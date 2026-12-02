@@ -2,6 +2,39 @@
 
 All notable changes to this project are documented in this file.
 
+## [4.0.0] - 2026-12-02
+
+### Major Release - rdkFlow Complete Platform
+
+Final delivery of the complete Network Intelligence & Flow Analytics platform:
+
+**Core Engine (Go):**
+- rdkflowd: Central API, UI, aggregation, RBAC auth, LDAP login, ClickHouse sink, NATS publish, Prometheus /metrics, /ready, /version, /backup
+- rdkipfixd: NetFlow v5/v9, IPFIX, sFlow v5 collectors (multi-port UDP :2055/:4739/:6343), template cache with TTL, exporter stats
+- rdksnmpd: SNMPv2c polling with gosnmp, 32/64-bit counter rollover, bps/pps/utilization
+- rdkpcapd: libpcap/gopacket packet capture with batched ingestion
+- rdkprobe: Active ICMP/TCP/DNS/HTTP measurements with latency
+- rdkbgp: BGP peer management, TCP:179 connection loop, state machine
+
+**Frontend (Go templates + HTMX + Tailwind + ECharts, zero emojis, Iconify icons):**
+- Login (rdkldap), Overview (KPIs + 3 charts), Flows (paginated + CSV), SNMP, Alerts (ack/resolve), Users (RBAC)
+- Data Explorer (filter/group/paginate/CSV), Exporters, Devices, BGP, Conversations, Traffic Matrix, Applications
+- Time range selectors (1h/6h/24h/7d) on all analytics pages
+
+**Engineering:**
+- Unit + integration + race tests for all protocol decoders
+- Benchmarks: NFv5 ~50k f/s, NFv9/IPFIX ~700k f/s, sFlow ~3M f/s
+- GitHub Actions CI pipeline
+- Dockerfile + docker-compose.yml for all 6 services
+- install.sh automated installer
+- CHANGELOG, VERSION, docs/FRONTEND_DESIGN_SYSTEM.md, docs/IMPLEMENTATION_STATUS.md
+
+**Security:**
+- All .env files removed from git history (filter-branch), .gitignore + .env.example
+- RBAC: admin/operator/reader roles with granular permissions
+- Session auth with signed cookies, LDAP group-to-role mapping
+- Alert webhook + SMTP notifications
+
 ## [3.9.0] - 2026-12-02
 
 ### Added

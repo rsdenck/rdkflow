@@ -461,8 +461,26 @@ func main() {
 		resp, err := http.Get(url)
 		if err != nil { writeJSON(w, map[string]any{"ok": false, "error": err.Error()}); return }
 		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		if r.URL.Query().Get("format") == "csv" {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-bgp-peers.csv")
+			w.Write([]byte("ip,local_asn,peer_asn,state,prefixes,last_error\n"))
+			var result struct {
+				OK     bool   `json:"ok"`
+				Peers  []any  `json:"peers"`
+				Established int `json:"established"`
+			}
+			if err := json.Unmarshal(body, &result); err == nil {
+				for _, p := range result.Peers {
+					pp := p.(map[string]any)
+					w.Write([]byte(pp["ip"].(string)+","+itoaU64(uint64(pp["local_asn"].(float64)))+","+itoaU64(uint64(pp["asn"].(float64)))+","+pp["state"].(string)+","+itoaU64(uint64(pp["prefixes"].(float64)))+","+pp["last_error"].(string)+"\n"))
+				}
+			}
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
-		io.Copy(w, resp.Body)
+		w.Write(body)
 	}))
 	mux.HandleFunc("/api/bgp/stats", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		url := os.Getenv("RDKBGP_STATS_URL")

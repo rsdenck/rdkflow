@@ -6,10 +6,12 @@
       <p class="text-text-sec text-sm">Sessões BGP, peers, ASN e rotas via rdkBGP</p>
     </div>
     <div class="flex items-center gap-2">
-      <input id="bgp-peer-ip" placeholder="peer IP" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-40">
-      <input id="bgp-local-asn" placeholder="local ASN" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-32">
-      <input id="bgp-peer-asn" placeholder="peer ASN" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none w-32">
-      <button onclick="addBgpPeer()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">Adicionar peer</button>
+      <button onclick="exportBgpCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+        <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
+      </button>
+      <button class="btn-accent px-3 py-1.5 rounded font-medium text-xs" onclick="loadBgp()">
+        <iconify-icon icon="mdi:refresh" class="w-4 h-4 mr-1"></iconify-icon>Atualizar
+      </button>
     </div>
   </div>
 
@@ -57,6 +59,9 @@ function addBgpPeer(){
   const ip=document.getElementById('bgp-peer-ip').value;const la=document.getElementById('bgp-local-asn').value;const pa=document.getElementById('bgp-peer-asn').value;
   if(!ip){alert('Informe IP do peer');return;}
   fetch('/api/bgp/peer',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip:ip,local_asn:parseInt(la)||65000,peer_asn:parseInt(pa)||65000})}).then(()=>{loadBgp();});
+}
+function exportBgpCSV(){
+  window.location.href='/api/bgp/peers?format=csv';
 }
 loadBgp();setInterval(loadBgp,10000);
 </script>
