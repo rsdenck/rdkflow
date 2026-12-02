@@ -132,6 +132,7 @@ func pageData(r *http.Request, title string) map[string]any {
 		{"/applications", "Applications", "mdi:application", r.URL.Path == "/applications", rbac.PermViewFlows},
 		{"/exporters", "Exporters", "mdi:server-network", r.URL.Path == "/exporters", rbac.PermViewSNMP},
 		{"/devices", "Devices", "mdi:router", r.URL.Path == "/devices", rbac.PermViewSNMP},
+		{"/trafficmatrix", "Traffic Matrix", "mdi:chart-matrix", r.URL.Path == "/trafficmatrix", rbac.PermViewFlows},
 		{"/users", "Usuários", "mdi:account-cog", r.URL.Path == "/users", rbac.PermAdmin},
 	}
 	filtered := []struct {
@@ -225,6 +226,7 @@ func main() {
 	mux.HandleFunc("/applications", requireAuth(renderPage("applications", "Applications", rbac.PermViewFlows)))
 	mux.HandleFunc("/exporters", requireAuth(renderPage("exporters", "Exporters", rbac.PermViewSNMP)))
 	mux.HandleFunc("/devices", requireAuth(renderPage("devices", "Devices", rbac.PermViewSNMP)))
+	mux.HandleFunc("/trafficmatrix", requireAuth(renderPage("trafficmatrix", "Traffic Matrix", rbac.PermViewFlows)))
 	mux.HandleFunc("/users", requireAuth(requirePerm(rbac.PermAdmin)(renderPage("users", "Usuários", rbac.PermAdmin))))
 	mux.HandleFunc("/", requireAuth(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/overview", http.StatusFound) }))
 
@@ -240,6 +242,7 @@ func main() {
 	mux.HandleFunc("/partial/applications", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "applications", nil) }))
 	mux.HandleFunc("/partial/exporters", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "exporters", nil) }))
 	mux.HandleFunc("/partial/devices", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "devices", nil) }))
+	mux.HandleFunc("/partial/trafficmatrix", requireAuth(func(w http.ResponseWriter, r *http.Request) { render(w, "trafficmatrix", nil) }))
 
 	// Metrics / health / version
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
@@ -392,7 +395,28 @@ func main() {
 	mux.HandleFunc("/api/conversations", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }
 		m, _ := strconv.Atoi(r.URL.Query().Get("minutes")); if m == 0 { m = 60 }
-		writeJSON(w, map[string]any{"ok": true, "conversations": st.Conversations(n, m)})
+		res := st.Conversations(n, m)
+		if r.URL.Query().Get("format") == "csv" {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", "attachment; filename=rdkflow-conversations.csv")
+			w.Write([]byte("source,destination,bytes,packets,flows,avg_pkt_size\n"))
+			conv := res["conversations"].([]any)
+			for _, c := range conv {
+				cc := c.(map[string]any)
+				key := cc["Key"].(string)
+				parts := strings.Split(key, " -> ")
+				src := parts[0]
+				dst := parts[1]
+				bytes := cc["Bytes"].(uint64)
+				packets := cc["Packets"].(uint64)
+				flows := cc["Flows"].(uint64)
+				avg := uint64(0)
+				if flows > 0 { avg = bytes / flows }
+				w.Write([]byte(src+","+dst+","+itoaU64(bytes)+","+itoaU64(packets)+","+itoaU64(flows)+","+itoaU64(avg)+"\n"))
+			}
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "conversations": res})
 	}))
 	mux.HandleFunc("/api/applications", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		n, _ := strconv.Atoi(r.URL.Query().Get("limit")); if n == 0 { n = 10 }

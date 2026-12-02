@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.8.0] - 2026-12-02
+
+### Added
+- Traffic Matrix page (frontend) with time range selector and CSV export.
+- /api/conversations supports format=csv.
+- /conversations CSV export includes source, destination, bytes, packets, flows, avg_pkt_size.
+
 ## [3.7.0] - 2026-12-02
 
 ### Added

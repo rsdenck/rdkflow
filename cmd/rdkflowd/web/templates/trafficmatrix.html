@@ -1,0 +1,59 @@
+{{define "trafficmatrix"}}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-display text-xl font-bold">Traffic Matrix</h2>
+      <p class="text-text-sec text-sm">Matriz de tráfego origem → destino por volume de bytes</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="timerangeMatrix" class="bg-[#09090b] border border-[#1f1f23] text-text text-xs px-2 py-1.5 rounded focus:border-accent outline-none">
+        <option value="60">1h</option><option value="360">6h</option><option value="1440">24h</option><option value="10080">7d</option>
+      </select>
+      <button onclick="exportMatrixCSV()" class="btn-accent px-3 py-1.5 rounded font-medium text-xs">
+        <iconify-icon icon="mdi:file-export" class="w-4 h-4 mr-1"></iconify-icon>CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="card p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-[#1f1f23]">
+          <th class="text-left pb-2 text-text-muted font-mono">Source → Destination</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Bytes</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Packets</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Flows</th>
+          <th class="text-left pb-2 text-text-muted font-mono">Avg pkt size</th>
+        </tr>
+      </thead>
+      <tbody id="table-matrix"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let matrixLimit = 50;
+let matrixMinutes = 60;
+
+async function loadMatrix(){
+  const m=document.getElementById('timerangeMatrix').value;
+  matrixMinutes=parseInt(m);
+  const r=await fetch(`/api/conversations?limit=${matrixLimit}&minutes=${m}`,{credentials:'same-origin'}).then(r=>r.json());
+  const c=r.conversations?.conversations??[];
+  const html=c.map(x=>{
+    const parts=x.key.split(' -> ');
+    const src=parts[0]??'';
+    const dst=parts[1]??'';
+    const avg=x.flows>0 ? Math.round(x.bytes/x.flows) : 0;
+    return `<tr class="border-b border-[#1f1f23]"><td class="font-mono text-text-muted">${src} → ${dst}</td><td class="font-mono">${x.bytes}</td><td class="font-mono">${x.packets}</td><td class="font-mono">${x.flows}</td><td class="font-mono">${avg}</td></tr>`;
+  }).join('');
+  document.getElementById('table-matrix').innerHTML=html||'<tr><td colspan="5" class="text-text-muted py-4">sem dados de tráfego</td></tr>';
+}
+function exportMatrixCSV(){
+  const m=document.getElementById('timerangeMatrix').value;
+  window.location.href='/api/conversations?format=csv&limit=500&minutes='+m;
+}
+document.getElementById('timerangeMatrix').addEventListener('change',loadMatrix);
+loadMatrix();setInterval(loadMatrix,15000);
+</script>
+{{end}}
