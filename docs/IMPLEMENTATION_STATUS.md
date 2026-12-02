@@ -26,7 +26,7 @@ This document tracks implementation maturity against the Phase 2 specification (
 | Storage (ClickHouse/Postgres) | In Progress | Optional ClickHouse HTTP sink (JSONEachRow batch); PostgreSQL/config store not implemented |
 | NATS JetStream | In Progress | Optional NATS publish hook; no JetStream contracts/consumers |
 | Web Console | Implemented | + SNMP, Alerts, Users (RBAC), Probes pages; RBAC-filtered navigation |
-| Security/RBAC | Implemented | RBAC roles/permissions, user management API, LDAP group-to-role mapping; TLS pending |
+| Security/RBAC | Implemented | RBAC, user mgmt, LDAP mapping, alert webhook notifications; TLS pending |
 | Tests/CI | In Progress | Unit tests being added; no CI pipeline yet |
 
 ## Phase 2 Priority (Flow Engine)

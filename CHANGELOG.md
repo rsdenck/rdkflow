@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.10.0] - 2026-12-02
+
+### Added
+- Dockerfile (multi-stage, alpine) and docker-compose.yml for all 6 services (rdkflowd, rdkipfixd, rdksnmpd, rdkpcapd, rdkprobe, rdkbgp).
+- Alert webhook notifications (RDK_ALERT_WEBHOOK_URL) in alert engine; POST JSON payload on alert fire/resolve.
+
 ## [0.9.0] - 2026-12-02
 
 ### Added

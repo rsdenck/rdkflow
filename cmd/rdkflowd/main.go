@@ -171,6 +171,10 @@ func main() {
 	ale.AddRule(alert.Rule{Name: "High bandwidth", Kind: "bandwidth", Field: "bps", Operator: "gt", Threshold: 100000000, For: 30 * time.Second, Severity: "critical"})
 	ale.AddRule(alert.Rule{Name: "Low snmp", Kind: "bandwidth", Field: "bps", Operator: "lt", Threshold: 1000, For: 60 * time.Second, Severity: "warning"})
 	ale.SetEmit(func(a alert.Alert) { log.Printf("ALERT EMIT %s %s value=%v", a.Severity, a.RuleName, a.Value) })
+	if wh := os.Getenv("RDK_ALERT_WEBHOOK_URL"); wh != "" {
+		ale.SetWebhook(wh)
+		log.Printf("alert webhook enabled: %s", wh)
+	}
 
 	mux := http.NewServeMux()
 

@@ -1,7 +1,10 @@
 package alert
 
 import (
+	"bytes"
+	"encoding/json"
 	"log"
+	"net/http"
 	"strconv"
 	"sync"
 	"time"
@@ -35,12 +38,15 @@ type Alert struct {
 }
 
 type Engine struct {
-	mu     sync.Mutex
-	rules  map[string]Rule
-	active map[string]*Alert
-	state  map[string]alertState
-	emit   func(Alert)
+	mu         sync.Mutex
+	rules      map[string]Rule
+	active     map[string]*Alert
+	state      map[string]alertState
+	emit       func(Alert)
+	webhookURL string
 }
+
+func (e *Engine) SetWebhook(url string) { e.webhookURL = url }
 
 type alertState struct {
 	since time.Time
@@ -135,6 +141,9 @@ func (e *Engine) fire(r Rule, st alertState, source string, now time.Time) {
 	if e.emit != nil {
 		e.emit(a)
 	}
+	if e.webhookURL != "" {
+		go e.sendWebhook(a)
+	}
 }
 
 func (e *Engine) Active() []Alert {
@@ -156,6 +165,31 @@ func (e *Engine) Rules() []Rule {
 		out = append(out, r)
 	}
 	return out
+}
+
+func (e *Engine) sendWebhook(a Alert) {
+	payload := map[string]any{
+		"id":        a.ID,
+		"timestamp": a.Timestamp.UTC().Format(time.RFC3339),
+		"rule_id":   a.RuleID,
+		"rule_name": a.RuleName,
+		"severity":  a.Severity,
+		"message":   a.Message,
+		"value":     a.Value,
+		"threshold": a.Threshold,
+		"source":    a.Source,
+		"resolved":  a.Resolved,
+	}
+	b, err := json.Marshal(payload)
+	if err != nil { log.Printf("webhook marshal: %v", err); return }
+	req, err := http.NewRequest("POST", e.webhookURL, bytes.NewReader(b))
+	if err != nil { log.Printf("webhook req: %v", err); return }
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil { log.Printf("webhook post: %v", err); return }
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 { log.Printf("webhook status: %s", resp.Status) }
 }
 
 func init() { _ = model.Flow{} }
